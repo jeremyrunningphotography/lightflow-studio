@@ -129,6 +129,8 @@ public sealed partial class BrowserPane : UserControl
         _preferred=saved;
         _columnState.Set(BrowserDetailsLayout.Normalize(saved.DetailsColumns));
         _cardMode=saved.CardMode;
+        _thumbnailSize=saved.ThumbnailSize;
+        _columnState.SetSize(_thumbnailSize);
         model.RestoreLocation=saved.LastLocation;
         model.LocationRemembered+=bookmark=> { _preferred=_preferred with { LastLocation=bookmark }; LayoutChanged?.Invoke(_preferred); };
         var layout=_layout=new Grid { ColumnDefinitions=new("280,8,*,0,0") };

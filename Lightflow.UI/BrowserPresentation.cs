@@ -1,4 +1,5 @@
 using Avalonia;
+using LightflowStudio;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Controls.Shapes;
@@ -49,7 +50,8 @@ public static class BrowserPresentation
 /// <summary>Optional view preferences only, independent of Catalog and navigation persistence.</summary>
 public sealed record BrowserLayout(double NavigationWidth = 280, double RightWidth = 360, bool RightOpen = false,
     ShellWindowGeometry? Window = null, int Version = 4, bool Zoomed = false, BrowserLayoutMode Presentation = BrowserLayoutMode.Grid,
-    BrowserCardMode CardMode = BrowserCardMode.Preview, IReadOnlyList<BrowserColumnPreference>? DetailsColumns = null, BrowserLocationBookmark? LastLocation = null)
+    BrowserCardMode CardMode = BrowserCardMode.Preview, IReadOnlyList<BrowserColumnPreference>? DetailsColumns = null, BrowserLocationBookmark? LastLocation = null,
+    BrowserThumbnailSize ThumbnailSize = BrowserThumbnailSizing.Default)
 {
     public BrowserLayout Validated() => this with
     {
@@ -57,6 +59,7 @@ public sealed record BrowserLayout(double NavigationWidth = 280, double RightWid
         RightWidth=double.IsFinite(RightWidth) ? Math.Clamp(RightWidth,200,600) : 360,
         Window=Window is { IsValid:true } ? Window : null,
         Version=4,
+        ThumbnailSize=BrowserThumbnailSizing.Validate(ThumbnailSize),
         Presentation=Enum.IsDefined(Presentation) ? Presentation : BrowserLayoutMode.Grid,
         CardMode=Enum.IsDefined(CardMode) ? CardMode : BrowserCardMode.Preview,
         DetailsColumns=DetailsColumns is null ? null : BrowserDetailsLayout.Normalize(DetailsColumns)

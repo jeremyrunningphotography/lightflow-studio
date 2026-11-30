@@ -4,15 +4,15 @@ using LightflowStudio;
 namespace Lightflow.UI;
 
 public enum BrowserLayoutMode { Grid, Details }
-public sealed record BrowserColumnPreference(string Id, double Width, bool Visible);
+public sealed record BrowserColumnPreference(string Id, double Width, bool Visible, bool FixedPreviewWidth = false);
 public sealed record BrowserDetailsColumn(string Id, string Title, double Width, bool Visible = true);
 
 /// <summary>Shipping Windows BrowserDetails inventory. Presentation only, never a query owner.</summary>
 public static class BrowserDetailsLayout
 {
-    public const double RowHeight = 64;
+    internal const double DefaultPreviewColumnWidth = 112;
     public static IReadOnlyList<BrowserDetailsColumn> Columns { get; } = [
-        new("preview","Preview",112), new("name","Name",240), new("rating","Rating",88), new("flag","Flag",86),
+        new("preview","Preview",DefaultPreviewColumnWidth), new("name","Name",240), new("rating","Rating",88), new("flag","Flag",86),
         new("capture-date","Capture Date",158), new("media-type","Media Type",95), new("dimensions","Dimensions",112),
         new("duration","Duration",88), new("frame-rate","Frame Rate",95), new("file-size","File Size",95),
         new("modified-date","Modified Date",158,false), new("color-label","Color Label",100,false),

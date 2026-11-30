@@ -1,4 +1,5 @@
 using Avalonia;
+using LightflowStudio;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -15,6 +16,7 @@ public sealed partial class BrowserPane
     private BrowserLayoutMode _presentation;
     private readonly BrowserDetailsColumnState _columnState = new();
     private IReadOnlyList<BrowserColumnPreference> _columns => _columnState.Columns;
+    private BrowserColumnPreference[] VisibleRenderedColumns => _columns.Where(c => c.Visible).Select(_columnState.Rendered).ToArray();
     private readonly Grid _detailsHeaders = new() {HorizontalAlignment=HorizontalAlignment.Left};
     private readonly ScrollViewer _headerScroll = new() { HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalContentAlignment=HorizontalAlignment.Left,IsVisible=false };
     private readonly Dictionary<BrowserLayoutMode,ToggleButton> _layoutButtons=[];
@@ -23,7 +25,7 @@ public sealed partial class BrowserPane
     public BrowserLayoutMode Presentation => _presentation;
     public IReadOnlyList<BrowserColumnPreference> DetailsColumns => _columns;
     private int PresentationColumns => _presentation==BrowserLayoutMode.Details ? 1 : _cardColumns;
-    private double PresentationRowHeight => _presentation==BrowserLayoutMode.Details ? BrowserDetailsLayout.RowHeight : BrowserCardLayout.Height(_cardMode)+BrowserCardLayout.Gap;
+    private double PresentationRowHeight => _presentation==BrowserLayoutMode.Details ? BrowserThumbnailSizing.Details(_thumbnailSize).RowHeight : BrowserCardLayout.Height(_cardMode, _cardWidth)+BrowserCardLayout.Gap;
 
     private Control CreateLayoutControls()
     {
@@ -70,7 +72,7 @@ public sealed partial class BrowserPane
         {
             if(_presentation!=BrowserLayoutMode.Details || _columnDrag is not null || AssetScroll is not { } scroll)return;
             double left=0;
-            foreach(var column in _columns.Where(c=>c.Visible))
+            foreach(var column in VisibleRenderedColumns)
             {
                 if(column.Id==id)
                 {
@@ -101,6 +103,7 @@ public sealed partial class BrowserPane
         foreach(var (value,button) in _layoutButtons)button.IsChecked=value==mode;
         foreach(var button in _modeButtons.Values)button.IsEnabled=mode==BrowserLayoutMode.Grid;
         AutomationProperties.SetName(_assets,mode==BrowserLayoutMode.Details ? "Media Details in current folder" : "Media grid in current folder");
+        if (mode == BrowserLayoutMode.Grid) ReflowCards(keepSelectionVisible: false);
         RebuildCardRows();
         Dispatcher.UIThread.Post(()=>
         {
@@ -114,7 +117,7 @@ public sealed partial class BrowserPane
     }
     private void SavePresentation()
     {
-        _preferred=_preferred with { Presentation=_presentation,CardMode=_cardMode,DetailsColumns=_columns };
+        _preferred=_preferred with { Presentation=_presentation,CardMode=_cardMode,DetailsColumns=_columns,ThumbnailSize=_thumbnailSize };
         LayoutChanged?.Invoke(_preferred);
     }
     public void ConfigureDetailsColumns(IReadOnlyList<BrowserColumnPreference> columns, NavigationMethod focusMethod=NavigationMethod.Directional)
@@ -129,15 +132,19 @@ public sealed partial class BrowserPane
     }
     private void ResizeColumn(string id,double delta)
     {
-        _columnState.Set(_columns.Select(c=>c.Id==id ? c with { Width=Math.Clamp(c.Width+delta,40,1200) } : c).ToArray());
-        var visible=_columns.Where(c=>c.Visible).ToArray();
+        _columnState.Set(_columns.Select(c=>c.Id==id ? c with { Width=Math.Clamp(_columnState.Rendered(c).Width+delta,40,1200), FixedPreviewWidth=c.Id=="preview" } : c).ToArray());
+        UpdateDetailsHeaderWidths();
+    }
+    private void UpdateDetailsHeaderWidths()
+    {
+        var visible=VisibleRenderedColumns;
         for(var i=0;i<visible.Length;i++)_detailsHeaders.ColumnDefinitions[i].Width=new GridLength(visible[i].Width);
         _detailsHeaders.Width=visible.Sum(c=>c.Width);
     }
     private void RebuildDetailsHeaders()
     {
         _detailsHeaders.Children.Clear();_detailsHeaders.ColumnDefinitions.Clear();
-        var visible=_columns.Where(c=>c.Visible).ToArray();
+        var visible=VisibleRenderedColumns;
         for(var i=0;i<visible.Length;i++)
         {
             var column=visible[i];_detailsHeaders.ColumnDefinitions.Add(new ColumnDefinition(column.Width,GridUnitType.Pixel));

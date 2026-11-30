@@ -52,7 +52,7 @@ public sealed partial class BrowserPane
         if(!drag.Started && Math.Abs(content.X-drag.Origin.X)<=8 && Math.Abs(content.Y-drag.Origin.Y)<=8)return;
         drag.Started=true;
         var inside=viewport.X>=0 && viewport.X<=_headerScroll.Bounds.Width && viewport.Y>=0 && viewport.Y<=_headerScroll.Bounds.Height;
-        var target=drag.Target=BrowserColumnReorder.Target(_columns,drag.Id,content.X,inside);
+        var target=drag.Target=BrowserColumnReorder.Target(VisibleRenderedColumns,drag.Id,content.X,inside);
         _columnDropIndicator.IsVisible=target.Valid;
         _columnDropIndicator.Margin=new Thickness(Math.Clamp(target.X-1,0,Math.Max(0,_detailsHeaders.Width-2)),0,0,0);
         _columnDropIndicator.Background=new SolidColorBrush(Color.Parse("#FF9A66"));

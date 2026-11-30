@@ -5,18 +5,23 @@ namespace Lightflow.UI;
 
 public enum BrowserCardMode { Preview, Info, Hybrid }
 
-/// <summary>Windows Medium geometry (BrowserGridLayout/MainWindow); no discovery or Preview work.</summary>
+/// <summary>Grid geometry with the accepted Medium composition as the reference.</summary>
 public static class BrowserCardLayout
 {
     public const double Width = 168, Gap = 12, PreviewHeight = 108, InfoPreviewHeight = 78;
-    public static int Columns(double width) => double.IsFinite(width) ? Math.Max(1, (int)(width / (Width + Gap))) : 1;
-    public static double Height(BrowserCardMode mode) => mode switch
+    public static int Columns(double width, double cardWidth = Width) =>
+        double.IsFinite(width) ? Math.Max(1, (int)(width / (cardWidth + Gap))) : 1;
+
+    public static double ImageHeight(BrowserCardMode mode, double cardWidth) =>
+        Math.Round((mode == BrowserCardMode.Info ? InfoPreviewHeight : PreviewHeight) * cardWidth / Width);
+    public static double Height(BrowserCardMode mode, double cardWidth = Width) =>
+        ImageHeight(mode, cardWidth) + (mode switch
     {
-        BrowserCardMode.Preview => 124,
-        BrowserCardMode.Info => 161,
-        BrowserCardMode.Hybrid => 145,
+        BrowserCardMode.Preview => 16,
+        BrowserCardMode.Info => 83,
+        BrowserCardMode.Hybrid => 37,
         _ => throw new ArgumentOutOfRangeException(nameof(mode))
-    };
+    });
     public static int Move(int current, int count, int columns, Avalonia.Input.Key key, int pageRows = 1) =>
         count == 0 ? -1 : Math.Clamp(key switch
         {

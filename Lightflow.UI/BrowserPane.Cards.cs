@@ -16,6 +16,13 @@ namespace Lightflow.UI;
 public sealed partial class BrowserPane
 {
     private int _cardColumns = 1;
+    private double _cardWidth = BrowserCardLayout.Width;
+    private BrowserThumbnailSize _thumbnailSize;
+    private Slider? _sizeSlider;
+    private Button? _smallerThumbnails;
+    private Button? _largerThumbnails;
+    private TextBlock? _sizeLabel;
+    public BrowserThumbnailSize ThumbnailSize => _thumbnailSize;
     private Guid? _focusedCard;
     private readonly TextBlock _gridEmpty = LightflowTheme.Text("Choose a location", "muted");
     private BrowserCardMode _cardMode;
@@ -32,10 +39,10 @@ public sealed partial class BrowserPane
         _assets.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
         _assets.ItemTemplate = new FuncDataTemplate<BrowserCardRow>((row, _) =>
         {
-            var cards = new StackPanel { Orientation = Orientation.Horizontal, Height = BrowserCardLayout.Height(_cardMode) + BrowserCardLayout.Gap };
+            var cards = new StackPanel { Orientation = Orientation.Horizontal, Height = BrowserCardLayout.Height(_cardMode, _cardWidth) + BrowserCardLayout.Gap };
             if (row is not null)
                 for (var i = row.Start; i < row.Start + row.Count; i++)
-                    cards.Children.Add(new BrowserGridCard(_model, row.Assets[i], _cardMode, SelectCardAsync));
+                    cards.Children.Add(new BrowserGridCard(_model, row.Assets[i], _cardMode, _cardWidth, SelectCardAsync));
             return cards;
         });
         _assets.SelectionChanged += async (_, _) =>
@@ -48,6 +55,7 @@ public sealed partial class BrowserPane
         AutomationProperties.SetAutomationId(_assets, "CatalogAssets");
         AutomationProperties.SetName(_assets, "Media grid in current folder");
         AutomationProperties.SetHelpText(_assets, "Arrow keys move through cards. Home and End move to the first and last asset. Page Up and Page Down move a page.");
+        ReflowCards();
         SetCardMode(_cardMode,persist:false);
         media.Children.Add(_assets);
         _gridEmpty.HorizontalAlignment = HorizontalAlignment.Center; _gridEmpty.VerticalAlignment = VerticalAlignment.Center;
@@ -57,7 +65,7 @@ public sealed partial class BrowserPane
         return media;
     }
 
-    /// <summary>Permanent Windows status presentation group; #489 appends size controls to the trailing slot.</summary>
+    /// <summary>Permanent Browser status controls in the same order as Windows.</summary>
     private Control CreatePresentationControls()
     {
         var presentation = new Grid { ColumnDefinitions = new("Auto,Auto"), VerticalAlignment = VerticalAlignment.Center };
@@ -76,11 +84,9 @@ public sealed partial class BrowserPane
             _modeButtons[mode] = button; modes.Children.Add(button);
         }
         presentation.Children.Add(modes);
-        // Windows orders modes, separator, regeneration, then thumbnail size at the right edge.
-        // Keep this trailing integration slot empty until #489; no fake slider or layout controls.
-        var sizeControls = new ContentControl { IsVisible = false };
-        AutomationProperties.SetAutomationId(sizeControls, "BrowserThumbnailSizeSlot");
-        Grid.SetColumn(sizeControls, 1); presentation.Children.Add(sizeControls);
+        var sizeControls = CreateThumbnailSizeControls();
+        Grid.SetColumn(sizeControls, 1);
+        presentation.Children.Add(sizeControls);
         SetCardMode(_cardMode,persist:false);
         return presentation;
     }
@@ -109,22 +115,112 @@ public sealed partial class BrowserPane
         foreach (var (value, button) in _modeButtons)
         { button.IsChecked = value == mode; LightflowTheme.State(button, "active", value == mode); }
         // Existing realized cards update in place: no bitmap disposal, discovery or new demand.
-        foreach (var card in _assets.GetVisualDescendants().OfType<BrowserGridCard>()) card.SetMode(mode);
+        foreach (var card in _assets.GetVisualDescendants().OfType<BrowserGridCard>()) card.SetGeometry(mode, _cardWidth);
         foreach (var panel in _assets.GetVisualDescendants().OfType<StackPanel>().Where(x => x.DataContext is BrowserCardRow))
-            panel.Height = BrowserCardLayout.Height(mode) + BrowserCardLayout.Gap;
+            panel.Height = BrowserCardLayout.Height(mode, _cardWidth) + BrowserCardLayout.Gap;
         KeepCardVisible(focus: false);
         if(persist)SavePresentation();
     }
 
-    private void ReflowCards()
+    private Control CreateThumbnailSizeControls()
     {
-        // Match Windows' scrollbar allowance and trailing twelve-pixel footprint.
-        var columns = BrowserCardLayout.Columns(Math.Max(0, _assets.Bounds.Width - 14 - 20));
-        if (columns == _cardColumns) return;
+        var controls = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 4, Margin = new Thickness(10, 0, 0, 0)
+        };
+        var separator = new Border { Width = 1, Height = 16, Classes = { "lf-divider" } };
+        _smallerThumbnails = SizeStep("−", "Decrease thumbnail size", -1);
+        _largerThumbnails = SizeStep("+", "Increase thumbnail size", 1);
+        _sizeSlider = new Slider
+        {
+            Minimum = 0, Maximum = BrowserThumbnailSizing.Levels.Count - 1,
+            TickFrequency = 1, SmallChange = 1, LargeChange = 1, IsSnapToTickEnabled = true,
+            Width = 86, VerticalAlignment = VerticalAlignment.Center
+        };
+        AutomationProperties.SetName(_sizeSlider, "Browser thumbnail size");
+        AutomationProperties.SetAutomationId(_sizeSlider, "BrowserThumbnailSizeSlider");
+        _sizeLabel = LightflowTheme.Text("", "muted");
+        _sizeLabel.Width = 68;
+        _sizeLabel.VerticalAlignment = VerticalAlignment.Center;
+        _sizeLabel.FontSize = 11;
+        controls.Children.Add(separator);
+        controls.Children.Add(_smallerThumbnails);
+        controls.Children.Add(_sizeSlider);
+        controls.Children.Add(_largerThumbnails);
+        controls.Children.Add(_sizeLabel);
+        UpdateThumbnailSizeControls();
+        _sizeSlider.ValueChanged += (_, e) => SetThumbnailSize(BrowserThumbnailSizing.Clamp((int)Math.Round(e.NewValue)));
+        return controls;
+    }
+
+    private Button SizeStep(string glyph, string label, int delta)
+    {
+        var button = Action(glyph);
+        button.Width = 24;
+        button.Height = 24;
+        button.Padding = new Thickness(0);
+        AutomationProperties.SetName(button, label);
+        ToolTip.SetTip(button, label);
+        button.Click += (_, _) => SetThumbnailSize(BrowserThumbnailSizing.Clamp((int)_thumbnailSize + delta));
+        return button;
+    }
+
+    private void UpdateThumbnailSizeControls()
+    {
+        if (_sizeSlider is null) return;
+        var label = _thumbnailSize == BrowserThumbnailSize.ExtraLarge ? "Extra Large" : _thumbnailSize.ToString();
+        _sizeSlider.Value = (int)_thumbnailSize;
+        _smallerThumbnails!.IsEnabled = _thumbnailSize != BrowserThumbnailSize.Small;
+        _largerThumbnails!.IsEnabled = _thumbnailSize != BrowserThumbnailSize.Maximum;
+        _sizeLabel!.Text = label;
+        ToolTip.SetTip(_sizeSlider, $"Thumbnail size: {label}");
+        AutomationProperties.SetHelpText(_sizeSlider, $"Current level: {label}. Use the arrow keys to change the size.");
+    }
+
+    public void SetThumbnailSize(BrowserThumbnailSize size)
+    {
+        size = BrowserThumbnailSizing.Validate(size);
+        if (size == _thumbnailSize) return;
+        var top = AssetScroll is { } scroll ? (int)(scroll.Offset.Y / PresentationRowHeight) * PresentationColumns : 0;
+        var assets = _model.Assets;
+        var revision = ++_presentationRevision;
+        var focus = _assets.IsKeyboardFocusWithin;
+        _thumbnailSize = size;
+        UpdateThumbnailSizeControls();
+        _columnState.SetSize(size);
+        UpdateDetailsHeaderWidths();
+        if (_presentation == BrowserLayoutMode.Grid)
+            ReflowCards(keepSelectionVisible: false);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (revision != _presentationRevision || !ReferenceEquals(assets, _model.Assets)) return;
+            if (AssetScroll is { } view) view.Offset = new Vector(view.Offset.X, top / PresentationColumns * PresentationRowHeight);
+            if (focus && !_assets.IsKeyboardFocusWithin) KeepCardVisible(focus: true);
+            QueueViewport();
+        }, DispatcherPriority.Loaded);
+        SavePresentation();
+    }
+
+    private void ReflowCards(bool keepSelectionVisible = true)
+    {
+        // Match the accepted padding and scrollbar allowance. Narrow panes can still show one complete card.
+        var preferredWidth = BrowserThumbnailSizing.GridWidth(_thumbnailSize);
+        var available = _assets.Bounds.Width - 14 - 20;
+        var width = available > 0 ? Math.Min(preferredWidth, Math.Max(1, available - BrowserCardLayout.Gap)) : preferredWidth;
+        var columns = BrowserCardLayout.Columns(available, width);
+        if (columns == _cardColumns && width == _cardWidth) return;
+        var columnsChanged = columns != _cardColumns;
         _cardColumns = columns;
-        if(_presentation==BrowserLayoutMode.Details)return;
-        RebuildCardRows();
-        KeepCardVisible(_assets.IsKeyboardFocusWithin);
+        _cardWidth = width;
+        if (_presentation == BrowserLayoutMode.Details) return;
+        if (columnsChanged)
+            RebuildCardRows();
+        else
+            foreach (var card in _assets.GetVisualDescendants().OfType<BrowserGridCard>()) card.SetGeometry(_cardMode, width);
+        foreach (var panel in _assets.GetVisualDescendants().OfType<StackPanel>().Where(x => x.DataContext is BrowserCardRow))
+            panel.Height = BrowserCardLayout.Height(_cardMode, width) + BrowserCardLayout.Gap;
+        if (keepSelectionVisible) KeepCardVisible(_assets.IsKeyboardFocusWithin);
     }
 
     private void UpdateCardRows()

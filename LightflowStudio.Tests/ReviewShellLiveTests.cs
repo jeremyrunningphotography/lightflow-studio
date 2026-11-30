@@ -43,7 +43,12 @@ public sealed class ReviewShellLiveTests
                 var stale = new ReviewShellInvocation(ReviewShellActions.TogglePanel, NoActionArguments.Instance, source, Guid.NewGuid(), target);
                 window.ApplyBrowserLayout(BrowserLayoutMode.Details, false);
                 Assert.Equal(ActionOutcome.Superseded, (await window.ShellActions.InvokeAsync(stale)).Outcome);
-                Assert.Equal(ActionUnavailableReason.InactivePresentation, (await Call(ReviewShellActions.ThumbnailSize, new LevelArguments(1))).Reason);
+                Assert.Equal(ActionOutcome.NoChange, (await Call(ReviewShellActions.ThumbnailSize, new LevelArguments(-1))).Outcome);
+                Assert.Equal(ActionOutcome.Completed, (await Call(ReviewShellActions.ThumbnailSize, new LevelArguments(1))).Outcome);
+                Assert.Equal(1, window.BrowserThumbnailSizeSlider.Value);
+                Assert.Equal(64d, window.Resources["BrowserDetailsRowHeight"]);
+                Assert.Equal(selection, grid.SelectedAssetIdsInBrowserOrder);
+                Assert.Equal(query, grid.Query);
                 Assert.Null(window.CheckExportPresentationAdmission(() => true, CancellationToken.None));
                 Assert.Equal(ActionOutcome.Superseded, window.CheckExportPresentationAdmission(() => false, CancellationToken.None)!.Outcome);
                 using var cancelled = new CancellationTokenSource(); cancelled.Cancel();

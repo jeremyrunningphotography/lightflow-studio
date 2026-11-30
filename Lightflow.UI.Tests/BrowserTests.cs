@@ -276,6 +276,20 @@ public sealed partial class BrowserTests
         var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         var list=pane.GetVisualDescendants().OfType<ListBox>().Single();
         Assert.True(list.Bounds.Height>pane.Bounds.Height-180);
+        var subfolders = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Include Subfolders");
+        var grid = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "BrowserGridLayoutButton");
+        var video = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Toggle Video media type");
+        var images = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Toggle Images media type");
+        var search = pane.GetVisualDescendants().OfType<TextBox>().Single(box =>
+            Avalonia.Automation.AutomationProperties.GetName(box) == "Search media");
+        Assert.InRange(Math.Abs(address.TranslatePoint(default,pane)!.Value.Y - subfolders.TranslatePoint(default,pane)!.Value.Y), 0, 4);
+        Assert.Equal(grid.TranslatePoint(default,pane)!.Value.Y, video.TranslatePoint(default,pane)!.Value.Y, 0);
+        Assert.True(video.TranslatePoint(default,pane)!.Value.X < search.TranslatePoint(default,pane)!.Value.X);
+        Assert.Same(images.Parent, video.Parent);
         Assert.True(address.TranslatePoint(default,list)!.Value.Y<0);
         var before=pane.Bounds.Height;
         window.Height+=100;

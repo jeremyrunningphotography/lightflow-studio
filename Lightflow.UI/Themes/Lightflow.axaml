@@ -138,6 +138,27 @@
       <Style Selector="^:focus-visible /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="2"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
     </ControlTheme>
+    <ControlTheme x:Key="BrowserSegmentTheme" TargetType="ToggleButton">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/>
+      <Setter Property="Foreground" Value="{DynamicResource LightflowMuted}"/>
+      <Setter Property="Padding" Value="6,4"/><Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+          <Grid>
+            <ContentPresenter Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <Border Name="Indicator" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource LightflowFocus}" IsVisible="False"/>
+          </Grid>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/></Style>
+      <Style Selector="^:checked"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/></Style>
+      <Style Selector="^:checked /template/ Border#Indicator"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Indicator"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    </ControlTheme>
   </Styles.Resources>
   <Style Selector="Window.lightflow">
     <Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
@@ -217,4 +238,57 @@
       </Animation>
     </Style.Animations>
   </Style>
+  <Style Selector="Border.browser-band">
+    <Setter Property="Background" Value="{DynamicResource LightflowPanel}"/><Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/>
+    <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="7"/><Setter Property="Padding" Value="5,4,5,2"/>
+  </Style>
+  <Style Selector="Border.browser-query-chrome">
+    <Setter Property="Background" Value="{DynamicResource LightflowSurface}"/><Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/>
+    <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="ToggleButton.browser-segment"><Setter Property="Theme" Value="{StaticResource BrowserSegmentTheme}"/></Style>
+  <Style Selector="ToggleButton.browser-query-lock">
+    <Setter Property="Theme" Value="{StaticResource LightflowGridModeTheme}"/>
+    <Setter Property="Background" Value="{DynamicResource LightflowSurface}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/>
+  </Style>
+  <Style Selector="ToggleButton.browser-query-lock:checked"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+  <Style Selector="Path.browser-query-glyph"><Setter Property="Stroke" Value="{DynamicResource LightflowMuted}"/><Setter Property="StrokeThickness" Value="1.3"/></Style>
+  <Style Selector="ToggleButton.browser-query-lock:checked Path.browser-query-glyph"><Setter Property="Stroke" Value="{DynamicResource LightflowText}"/></Style>
+  <Style Selector="TextBox.browser-search">
+    <Setter Property="Padding" Value="30,0,7,0"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="30"/>
+    <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="TextBox.browser-search /template/ Border#PART_BorderElement"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
+  <Style Selector="Border.browser-query-chrome:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+  <Style Selector="Button.browser-filter-trigger"><Setter Property="Background" Value="{DynamicResource LightflowSurface}"/></Style>
+  <Style Selector="Button.browser-filter-trigger.open"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+  <Style Selector="ComboBox.browser-sort-field, ComboBox.browser-filter-picker">
+    <Setter Property="Height" Value="30"/><Setter Property="MinHeight" Value="22"/><Setter Property="FontSize" Value="12"/>
+    <Setter Property="Padding" Value="4,0"/><Setter Property="Background" Value="{DynamicResource LightflowSurface}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/>
+  </Style>
+  <Style Selector="ComboBox.browser-sort-field"><Setter Property="BorderThickness" Value="0"/></Style>
+  <Style Selector="Button.browser-sort-direction">
+    <Setter Property="Theme" Value="{StaticResource LightflowButtonTheme}"/><Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1,0,0,0"/><Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style Selector="FlyoutPresenter.browser-filter-popup">
+    <Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/><Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/><Setter Property="MaxHeight" Value="620"/>
+  </Style>
+  <Style Selector="TextBlock.browser-filter-section"><Setter Property="FontSize" Value="11"/></Style>
+  <Style Selector="CheckBox.browser-filter-choice"><Setter Property="MinHeight" Value="20"/><Setter Property="Height" Value="20"/><Setter Property="Padding" Value="2,0"/><Setter Property="FontSize" Value="12"/></Style>
+  <Style Selector="Button.browser-filter-small, Button.browser-filter-clear, Button.browser-filter-chip">
+    <Setter Property="MinHeight" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="7,2"/>
+  </Style>
+  <Style Selector="Button.browser-filter-clear"><Setter Property="Foreground" Value="{DynamicResource LightflowFocus}"/></Style>
+  <Style Selector="ToggleButton.browser-rating-star">
+    <Setter Property="Theme" Value="{StaticResource BrowserSegmentTheme}"/><Setter Property="Width" Value="23"/>
+    <Setter Property="Height" Value="25"/><Setter Property="Padding" Value="0"/><Setter Property="FontSize" Value="16"/>
+  </Style>
+  <Style Selector="ToggleButton.browser-rating-star:checked"><Setter Property="Foreground" Value="{DynamicResource LightflowWarning}"/></Style>
 </Styles>

@@ -10,8 +10,14 @@ public sealed partial class BrowserPane
     private string? _treeRevealKey, _treeRevealDiagnostic, _suppressedRestoreReveal;
     private void UpdateBrowserMessage()
     {
-        _message.Text=string.Join(" · ", new[] { _model.Message, _model.QueryStatus, _treeRevealDiagnostic }.Where(value => !string.IsNullOrEmpty(value)));
-        _message.IsVisible=!string.IsNullOrEmpty(_message.Text);ToolTip.SetTip(_message,_message.Text);
+        var queryStatus = _model.QueryStatus;
+        var brief = queryStatus.StartsWith("Technical metadata indexed for", StringComparison.Ordinal) ? "Partial index" : queryStatus;
+        _message.Text = Join(brief);
+        _message.IsVisible = !string.IsNullOrEmpty(_message.Text);
+        ToolTip.SetTip(_message, Join(queryStatus));
+
+        string Join(string status) => string.Join(" · ", new[] { _model.Message, status, _treeRevealDiagnostic }
+            .Where(value => !string.IsNullOrEmpty(value)));
     }
     private void SetTreeRevealDiagnostic(string? diagnostic) { _treeRevealDiagnostic=diagnostic;UpdateBrowserMessage(); }
     private void CancelRestoredFolderRevealForUser()

@@ -27,12 +27,13 @@ public sealed partial class BrowserPane
     private int PresentationColumns => _presentation==BrowserLayoutMode.Details ? 1 : _cardColumns;
     private double PresentationRowHeight => _presentation==BrowserLayoutMode.Details ? BrowserThumbnailSizing.Details(_thumbnailSize).RowHeight : BrowserCardLayout.Height(_cardMode, _cardWidth)+BrowserCardLayout.Gap;
 
-    private Control CreateLayoutControls()
+    private StackPanel CreateLayoutControls()
     {
-        var group=new StackPanel { Orientation=Orientation.Horizontal,Spacing=1 };
+        var group=new StackPanel { Orientation=Orientation.Horizontal };
         foreach(var mode in Enum.GetValues<BrowserLayoutMode>())
         {
-            var button=new ToggleButton { Classes={"lf-grid-mode"},Width=32,Height=28 };
+            var button=new ToggleButton { Classes={"browser-segment"},Width=36,Height=32,
+                BorderThickness=mode == BrowserLayoutMode.Grid ? new Thickness(0,0,1,0) : new Thickness(0) };
             button.Content=new Avalonia.Controls.Shapes.Path { Width=16,Height=16,Stretch=Stretch.Uniform,
                 Stroke=new SolidColorBrush(Color.Parse("#AAB2BF")),StrokeThickness=1.5,
                 Data=Geometry.Parse(mode==BrowserLayoutMode.Grid ? "M1,1 L6,1 L6,6 L1,6 Z M10,1 L15,1 L15,6 L10,6 Z M1,10 L6,10 L6,15 L1,15 Z M10,10 L15,10 L15,15 L10,15 Z" : "M1,2 L4,2 M7,2 L15,2 M1,8 L4,8 M7,8 L15,8 M1,14 L4,14 M7,14 L15,14") };

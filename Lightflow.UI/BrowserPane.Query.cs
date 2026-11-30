@@ -5,22 +5,23 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.Media;
 using LightflowStudio;
 
 namespace Lightflow.UI;
 
 public sealed partial class BrowserPane
 {
-    private readonly TextBox _search = new() { Width = 190, Watermark = "Search assets…" };
+    private readonly TextBox _search = new() { Watermark = "Search assets…" };
     private readonly DispatcherTimer _searchDelay = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly ToggleButton _allTypes = new() { Content = "All" };
-    private readonly ToggleButton _queryLock = new() { Content = "Lock query" };
+    private readonly ToggleButton _queryLock = new() { Width = 34, Height = 32, Classes = { "browser-query-lock" } };
     private readonly Dictionary<BrowserFilterPredicate, ToggleButton> _typeButtons = [];
     private readonly WrapPanel _queryChips = new();
-    private readonly StackPanel _filterContent = new() { Spacing = 6, Margin = new Thickness(10) };
-    private readonly Button _queryDirection = LightflowTheme.Button("↑");
-    private readonly ComboBox _querySort = new();
-    private readonly Button _filterButton = LightflowTheme.Button("Filter ▾");
+    private readonly StackPanel _filterContent = new() { Spacing = 3, Margin = new Thickness(11, 8) };
+    private readonly Button _queryDirection = new() { Width = 32, Classes = { "browser-sort-direction" } };
+    private readonly ComboBox _querySort = new() { MinWidth = 132, Classes = { "browser-sort-field" } };
+    private readonly Button _filterButton = LightflowTheme.Button("Filter");
     private WrapPanel? _queryToolbar;
     private BrowserQuery? _shownQuery;
     private long _shownQueryEditorRevision = -1;
@@ -32,17 +33,15 @@ public sealed partial class BrowserPane
         (BrowserSortMode.Duration, "Duration"), (BrowserSortMode.Rating, "Rating"),
         (BrowserSortMode.Flag, "Flag"), (BrowserSortMode.Dimensions, "Dimensions")
     ];
-    private static readonly BrowserFilterField[] ChoiceFields =
-    [
-        BrowserFilterField.Resolution, BrowserFilterField.Duration, BrowserFilterField.Flag,
-        BrowserFilterField.ColorLabel, BrowserFilterField.Keyword
-    ];
-
     private Control CreateQueryToolbar()
     {
         _queryToolbar = new WrapPanel();
-        _search.Classes.Add("lf-input");
-        _search.Height = 34;
+        _queryChips.Margin = new Thickness(5,3,0,0);
+        _search.Classes.Add("browser-search");
+        var magnifier = QueryGlyph("M9.5,9.5 L14,14 M10.5,6 A4.5,4.5 0 1 1 1.5,6 A4.5,4.5 0 1 1 10.5,6");
+        magnifier.Margin = new Thickness(9,0,0,0);
+        magnifier.HorizontalAlignment = HorizontalAlignment.Left;
+        var search = new Grid { Width = 188, Children = { _search, magnifier } };
         AutomationProperties.SetName(_search, "Search media");
         _search.TextChanged += (_, _) =>
         {
@@ -58,8 +57,10 @@ public sealed partial class BrowserPane
             e.Handled = true;
         };
         _allTypes.Click += (_, _) => _model.SetQuery(_model.Query.WithoutField(BrowserFilterField.MediaType));
-        Add(_search);
-        Add(_allTypes);
+        var modes = CreateLayoutControls();
+        Add(QueryChrome(modes), 6);
+        var types = new StackPanel { Orientation = Orientation.Horizontal };
+        AddSegment(_allTypes, true);
         foreach (var category in BrowserQueryEngine.PresentableCategories)
         {
             var predicate = BrowserFilterPredicate.ForMediaType(category);
@@ -67,15 +68,32 @@ public sealed partial class BrowserPane
             AutomationProperties.SetName(button, $"Toggle {predicate.Label} media type");
             button.Click += (_, _) => SelectPredicate(predicate, button.IsChecked == true);
             _typeButtons.Add(predicate, button);
-            Add(button);
+            AddSegment(button, category != MediaTypeCategory.Video);
         }
-        var flyout = new Flyout
+        Add(QueryChrome(types), 10);
+        Add(QueryChrome(search), 10);
+        _filterButton.MinWidth = 82;
+        _filterButton.Height = 34;
+        _filterButton.Classes.Add("browser-filter-trigger");
+        _filterButton.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
+            Children = { Text("Filter"), QueryChevron(false, 8) } };
+        AutomationProperties.SetName(_filterButton, "Filter");
+        var scroll = new ScrollViewer { Content = _filterContent,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight,
+            FlyoutPresenterClasses = { "browser-filter-popup" }, Content = scroll };
+        flyout.Opening += (_, _) =>
         {
-            Content = new ScrollViewer { Content = _filterContent, MaxHeight = 410, Width = 290 }
+            BuildFilterContent();
+            var available = TopLevel.GetTopLevel(this)?.ClientSize ?? new Size(360, 740);
+            scroll.MaxHeight = Math.Min(618, Math.Max(200, available.Height - 180));
+            scroll.Width = Math.Min(358, Math.Max(220, available.Width - 32));
+            scroll.Offset = default;
         };
-        flyout.Opening += (_, _) => BuildFilterContent();
+        flyout.Opened += (_, _) => LightflowTheme.State(_filterButton, "open", true);
+        flyout.Closed += (_, _) => LightflowTheme.State(_filterButton, "open", false);
         _filterButton.Flyout = flyout;
-        Add(_filterButton);
+        Add(_filterButton, 10);
         _querySort.ItemsSource = SortChoices.Select(choice => choice.Label).ToArray();
         AutomationProperties.SetName(_querySort, "Sort by");
         _querySort.SelectionChanged += (_, _) =>
@@ -83,26 +101,59 @@ public sealed partial class BrowserPane
             if (!_syncQuery && _querySort.SelectedIndex >= 0)
                 _model.SetQuery(_model.Query with { SortMode = SortChoices[_querySort.SelectedIndex].Mode });
         };
-        Add(_querySort);
         _queryDirection.Click += (_, _) => _model.SetQuery(_model.Query with { SortDescending = !_model.Query.SortDescending });
-        Add(_queryDirection);
-        _queryLock.Click += (_, _) => _model.SetQueryLock(_queryLock.IsChecked == true);
-        Add(_queryLock);
+        var sortLabel = Text("Sort", "muted");
+        sortLabel.Margin = new Thickness(10,0,4,0);
+        sortLabel.VerticalAlignment = VerticalAlignment.Center;
+        Add(QueryChrome(new StackPanel { Orientation = Orientation.Horizontal,
+            Children = { sortLabel, _querySort, _queryDirection } }), 0);
+        _queryLock.Click += (_, _) => { _model.SetQueryLock(_queryLock.IsChecked == true); UpdateQueryLock(); };
+        var band = new Grid { ColumnDefinitions = new("*,Auto") };
+        band.Children.Add(_queryToolbar);
+        Grid.SetColumn(_queryLock,1);
+        _queryLock.Margin = new Thickness(8,0,0,0);
+        _queryLock.VerticalAlignment = VerticalAlignment.Top;
+        band.Children.Add(_queryLock);
+        UpdateQueryLock();
         DetachedFromVisualTree += (_, _) => _searchDelay.Stop();
-        return new StackPanel { Children = { _queryToolbar, _queryChips } };
+        return new StackPanel { Children = { new Border { Classes = { "browser-band" }, Child = band }, _queryChips } };
 
-        void Add(Control control)
+        void Add(Control control, double gap)
         {
-            control.Margin = new Thickness(0, 0, 4, 4);
-            control.Height = 34;
-            if (control is ToggleButton toggle)
-            {
-                toggle.Classes.Add("lf-grid-mode");
-                toggle.Width = double.NaN;
-                toggle.Padding = new Thickness(10, 4);
-            }
+            control.Margin = new Thickness(0,0,gap,2);
             _queryToolbar.Children.Add(control);
         }
+        void AddSegment(ToggleButton toggle, bool separator)
+        {
+            toggle.Classes.Add("browser-segment");
+            toggle.BorderThickness = separator ? new Thickness(0,0,1,0) : new Thickness(0);
+            toggle.Padding = new Thickness(7,4);
+            toggle.Height = 32;
+            types.Children.Add(toggle);
+        }
+    }
+
+    private static Border QueryChrome(Control child) =>
+        new() { Height = 34, ClipToBounds = true, Classes = { "browser-query-chrome" }, Child = child };
+
+    private static Avalonia.Controls.Shapes.Path QueryGlyph(string geometry, double size = 14) =>
+        new() { Data = Geometry.Parse(geometry), Width = size, Height = size, Stretch = Stretch.Uniform,
+            VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false, Classes = { "browser-query-glyph" } };
+
+    private static Control QueryChevron(bool up, double size = 10) =>
+        QueryGlyph(up ? "M2,10 L8,4 L14,10" : "M2,4 L8,10 L14,4", size);
+
+    private void UpdateQueryLock()
+    {
+        var locked = _model.QueryLocked;
+        _queryLock.IsEnabled = _model.Location is not null;
+        _queryLock.IsChecked = locked;
+        _queryLock.Content = QueryGlyph(locked
+            ? "M3,7 L13,7 L13,14 L3,14 Z M5,7 L5,5 A3,3 0 0 1 11,5 L11,7 M8,10 L8,11"
+            : "M3,7 L13,7 L13,14 L3,14 Z M6,7 L6,4 A3,3 0 0 1 12,4 M8,10 L8,11");
+        var label = locked ? "Query locked. Unlock to reset on folder changes." : "Query unlocked. Lock to keep filters across folders.";
+        AutomationProperties.SetName(_queryLock, label);
+        ToolTip.SetTip(_queryLock, label);
     }
 
     private void CommitSearch()
@@ -118,8 +169,9 @@ public sealed partial class BrowserPane
     private void UpdateQueryControls()
     {
         if (_queryToolbar is null) return;
-        _queryToolbar.IsEnabled = _model.Location is not null;
-        _queryLock.IsChecked = _model.QueryLocked;
+        var canQuery = _model.Location is not null;
+        foreach (var group in _queryToolbar.Children.Skip(1)) group.IsEnabled = canQuery;
+        if (_queryLock.IsChecked != _model.QueryLocked || _queryLock.IsEnabled != (_model.Location is not null)) UpdateQueryLock();
         var query = _model.Query;
         var editorChanged = _shownQueryEditorRevision != _model.QueryEditorRevision;
         if (!editorChanged && ReferenceEquals(query, _shownQuery)) return;
@@ -136,17 +188,19 @@ public sealed partial class BrowserPane
             _allTypes.IsChecked = !query.Filters.Any(filter => filter.Field == BrowserFilterField.MediaType);
             foreach (var (predicate, button) in _typeButtons) button.IsChecked = query.Filters.Contains(predicate);
             _querySort.SelectedIndex = Array.FindIndex(SortChoices, choice => choice.Mode == query.SortMode);
-            _queryDirection.Content = query.SortDescending ? "↓" : "↑";
+            _queryDirection.Content = QueryChevron(!query.SortDescending);
             AutomationProperties.SetName(_queryDirection, query.SortDescending ? "Sort descending. Reverse direction" : "Sort ascending. Reverse direction");
             _queryChips.Children.Clear();
             foreach (var predicate in query.Filters.Where(filter => filter.Field != BrowserFilterField.MediaType))
             {
-                var chip = Action(predicate.Label + " ×");
+                var chip = LightflowTheme.Button(predicate.Label + "  ×");
+                chip.Classes.Add("browser-filter-chip");
                 chip.Margin = new Thickness(0, 0, 4, 4);
                 AutomationProperties.SetName(chip, predicate.RemoveAutomationLabel);
                 chip.Click += (_, _) => { SelectPredicate(predicate, false); _filterButton.Focus(); };
                 _queryChips.Children.Add(chip);
             }
+            _queryChips.IsVisible = _queryChips.Children.Count > 0;
             UpdateDetailsSortLabels();
         }
         finally { _syncQuery = false; }
@@ -156,24 +210,48 @@ public sealed partial class BrowserPane
     {
         _filterContent.Children.Clear();
         var context = _model.QueryContext;
-        var clear = Action("Clear all filters");
+        var clear = LightflowTheme.Button("Clear all filters", "quiet");
+        clear.Classes.Add("browser-filter-clear");
+        clear.IsEnabled = _model.Query.Filters.Any(p => p.Field != BrowserFilterField.MediaType);
         clear.Click += (_, _) =>
         {
             _model.SetQuery(_model.Query with { Filters = _model.Query.Filters.Where(p => p.Field == BrowserFilterField.MediaType).ToArray() });
             _filterButton.Flyout?.Hide();
         };
-        _filterContent.Children.Add(clear);
-        foreach (var field in ChoiceFields)
+        var heading = SectionLabel("Filters");
+        heading.Margin = new Thickness(0);
+        heading.VerticalAlignment = VerticalAlignment.Center;
+        var header = new DockPanel();
+        DockPanel.SetDock(clear, Dock.Right);
+        header.Children.Add(clear);
+        header.Children.Add(heading);
+        _filterContent.Children.Add(header);
+
+        var durations = BrowserFilterDescriptors.Values(BrowserFilterField.Duration, context).ToArray();
+        if (durations.Length > 0)
         {
-            var descriptor = BrowserFilterDescriptors.Get(field);
-            var choices = descriptor.Values(context).ToArray();
-            if (choices.Length == 0) continue;
-            _filterContent.Children.Add(Text(descriptor.Name, "panel-heading"));
-            if (field == BrowserFilterField.Resolution && choices.Length == 1)
-                _filterContent.Children.Add(Text($"{choices[0].Label} · {context.Count(choices[0].Matches):N0} known", "muted"));
-            else foreach (var predicate in choices) AddChoice(predicate, context.Count(predicate.Matches));
+            Section("Duration");
+            var values = new ComboBox { ItemsSource = durations.Select(item => item.Label).ToArray(), SelectedIndex = 0, Width = 218,
+                Classes = { "browser-filter-picker" } };
+            AutomationProperties.SetName(values, "Minimum duration");
+            var add = LightflowTheme.Button("Add");
+            add.Classes.Add("browser-filter-small");
+            add.Click += (_, _) => { if (values.SelectedIndex >= 0) Activate(durations[values.SelectedIndex], true); };
+            _filterContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { values, add } });
         }
-        _filterContent.Children.Add(Text("Asset State", "panel-heading"));
+        var resolutions = BrowserFilterDescriptors.Values(BrowserFilterField.Resolution, context).ToArray();
+        if (resolutions.Length > 0)
+        {
+            Section("Resolution");
+            if (resolutions.Length == 1)
+            {
+                var count = context.Count(resolutions[0].Matches);
+                var coverage = count == context.Count ? $"all {count:N0}" : $"{count:N0} known";
+                _filterContent.Children.Add(Text($"{resolutions[0].Label} · {coverage} {(count == 1 ? "item" : "items")}", "muted"));
+            }
+            else foreach (var predicate in resolutions) AddChoice(predicate, context.Count(predicate.Matches));
+        }
+        Section("Lightflow State");
         foreach (var (field, both) in new[]
         {
             (BrowserFilterField.ColorState, true), (BrowserFilterField.CameraLutState, false),
@@ -187,42 +265,92 @@ public sealed partial class BrowserPane
             var negative = BrowserFilterPredicate.ForState(field, false);
             AddChoice(negative, context.Count(negative.Matches));
         }
-        _filterContent.Children.Add(Text("Rating", "panel-heading"));
+        Section("Rating");
         var operators = Enum.GetValues<BrowserNumberComparison>();
         var active = _model.Query.Filters.LastOrDefault(filter => filter.Field == BrowserFilterField.Rating);
         var comparison = new ComboBox { ItemsSource = operators.Select(BrowserFilterPredicate.ComparisonSymbol).ToArray(),
-            SelectedIndex = Array.IndexOf(operators, active?.Comparison ?? BrowserNumberComparison.GreaterThanOrEqual) };
+            SelectedIndex = Array.IndexOf(operators, active?.Comparison ?? BrowserNumberComparison.GreaterThanOrEqual),
+            Classes = { "browser-filter-picker" } };
         AutomationProperties.SetName(comparison, "Rating comparison");
-        var threshold = new ComboBox { ItemsSource = new[] { "Any rating", "1 star", "2 stars", "3 stars", "4 stars", "5 stars" },
-            SelectedIndex = (int)(active?.NumberValue ?? 0) };
-        AutomationProperties.SetName(threshold, "Rating threshold");
+        var rating = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { comparison } };
+        var stars = new List<ToggleButton>();
+        for (var value = 1; value <= 5; value++)
+        {
+            var threshold = value;
+            var star = new ToggleButton { Content = "★", IsChecked = value <= active?.NumberValue, Classes = { "browser-rating-star" } };
+            AutomationProperties.SetName(star, $"{value} {(value == 1 ? "star" : "stars")}");
+            star.Click += (_, _) =>
+            {
+                var current = _model.Query.Filters.LastOrDefault(filter => filter.Field == BrowserFilterField.Rating);
+                var next = current?.NumberValue == threshold ? 0 : threshold;
+                _model.SetQuery(next == 0 ? _model.Query.WithoutField(BrowserFilterField.Rating)
+                    : BrowserRatingFilterEditor.SelectThreshold(_model.Query, operators[comparison.SelectedIndex], next));
+                for (var index = 0; index < stars.Count; index++) stars[index].IsChecked = index < next;
+                UpdateClear();
+            };
+            stars.Add(star);
+            rating.Children.Add(star);
+        }
         comparison.SelectionChanged += (_, _) =>
         {
             if (comparison.SelectedIndex >= 0)
                 _model.SetQuery(BrowserRatingFilterEditor.SelectComparison(_model.Query, operators[comparison.SelectedIndex]));
         };
-        threshold.SelectionChanged += (_, _) =>
-        {
-            if (comparison.SelectedIndex < 0 || threshold.SelectedIndex < 0) return;
-            _model.SetQuery(threshold.SelectedIndex == 0 ? _model.Query.WithoutField(BrowserFilterField.Rating)
-                : BrowserRatingFilterEditor.SelectThreshold(_model.Query, operators[comparison.SelectedIndex], threshold.SelectedIndex));
-        };
-        _filterContent.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { comparison, threshold } });
+        _filterContent.Children.Add(rating);
+        AddSectionChoices(BrowserFilterField.Flag, "Flags");
+        AddSectionChoices(BrowserFilterField.ColorLabel, "Color Label");
+        AddSectionChoices(BrowserFilterField.Keyword, "Keywords");
         var missing = Text("Camera, lens, capture date, frame rate and video bit depth are unavailable on Mac.", "muted");
-        missing.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
+        missing.Margin = new Thickness(0,10,0,0);
         _filterContent.Children.Add(missing);
-        var status = Text(_model.QueryStatus, "muted");
-        status.TextWrapping = Avalonia.Media.TextWrapping.Wrap;
-        _filterContent.Children.Add(status);
+        if (!string.IsNullOrEmpty(_model.QueryStatus)) _filterContent.Children.Add(Text(_model.QueryStatus, "muted"));
 
-        void AddChoice(BrowserFilterPredicate predicate, int count)
+        void Section(string label) => _filterContent.Children.Add(SectionLabel(label));
+        void AddSectionChoices(BrowserFilterField field, string label)
+        {
+            var choices = BrowserFilterDescriptors.Values(field, context).ToArray();
+            if (choices.Length == 0) return;
+            Section(label);
+            foreach (var predicate in choices) AddChoice(predicate, context.Count(predicate.Matches), field == BrowserFilterField.Keyword);
+        }
+        void Activate(BrowserFilterPredicate predicate, bool enabled)
+        {
+            SelectPredicate(predicate, enabled);
+            UpdateClear();
+        }
+        void UpdateClear() => clear.IsEnabled = _model.Query.Filters.Any(p => p.Field != BrowserFilterField.MediaType);
+        void AddChoice(BrowserFilterPredicate predicate, int count, bool showCount = true)
         {
             var selected = _model.Query.Filters.Contains(predicate);
-            var option = new CheckBox { Content = $"{predicate.Label} ({count:N0})", IsChecked = selected,
-                IsEnabled = selected || count > 0 };
-            option.Click += (_, _) => SelectPredicate(predicate, option.IsChecked == true);
+            var label = predicate.Field is BrowserFilterField.Flag or BrowserFilterField.ColorLabel or BrowserFilterField.Keyword
+                ? predicate.TextValue ?? "Not set" : predicate.Label;
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+            if (predicate.Field == BrowserFilterField.ColorLabel)
+            {
+                var color = predicate.TextValue switch
+                {
+                    "Red" => "#DF6265", "Yellow" => "#E1B744", "Green" => "#64B76D",
+                    "Blue" => "#5EA5ED", "Purple" => "#AA89EA", _ => "#00000000"
+                };
+                content.Children.Add(new Border { Width = 11, Height = 11, CornerRadius = new CornerRadius(6),
+                    VerticalAlignment = VerticalAlignment.Center, Background = SolidColorBrush.Parse(color) });
+            }
+            var caption = showCount ? $"{label} ({count:N0})" : label;
+            content.Children.Add(new TextBlock { Text = caption, VerticalAlignment = VerticalAlignment.Center });
+            var option = new CheckBox { Content = content, IsChecked = selected, IsEnabled = selected || count > 0,
+                Classes = { "browser-filter-choice" } };
+            AutomationProperties.SetName(option, caption);
+            option.Click += (_, _) => Activate(predicate, option.IsChecked == true);
             _filterContent.Children.Add(option);
         }
+    }
+
+    private static TextBlock SectionLabel(string label)
+    {
+        var text = Text(label.ToUpperInvariant(), "muted");
+        text.Classes.Add("browser-filter-section");
+        text.Margin = new Thickness(0,12,0,2);
+        return text;
     }
 
     private static BrowserSortMode? DetailsSortField(string id) => id switch
@@ -247,7 +375,7 @@ public sealed partial class BrowserPane
             if (header.Tag is not string id) continue;
             var title = BrowserDetailsLayout.Columns.Single(column => column.Id == id).Title;
             var active = DetailsSortField(id) == _model.Query.SortMode;
-            header.Content = title + (active ? _model.Query.SortDescending ? " ↓" : " ↑" : "");
+            header.Content = title + (active ? _model.Query.SortDescending ? " ▾" : " ▴" : "");
             AutomationProperties.SetName(header, active ? $"{title}, sorted {(_model.Query.SortDescending ? "descending" : "ascending")}" : title);
         }
     }

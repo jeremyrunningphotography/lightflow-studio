@@ -146,8 +146,8 @@ public sealed partial class BrowserPane : UserControl
         var left=Panel(_sideScroll); layout.Children.Add(left);
         var navigationSplitter=Splitter("Resize folder navigation"); Grid.SetColumn(navigationSplitter,1); layout.Children.Add(navigationSplitter);
         var center=new Grid { RowDefinitions=new("Auto,4,*") };
-        var toolbar=new Grid { ColumnDefinitions=new("Auto,Auto,Auto,*,Auto,Auto"), Margin=new Thickness(0,0,0,4) };
-        var controls = new Control[] { _back, _forward, _up, _address, _go, _refresh };
+        var toolbar=new Grid { ColumnDefinitions=new("Auto,Auto,Auto,*,Auto,Auto,Auto") };
+        var controls = new Control[] { _back, _forward, _up, _address, _go, _refresh, _recursive };
         for (var i=0; i<controls.Length; i++) { Grid.SetColumn(controls[i],i); controls[i].Margin=new Thickness(1,0); toolbar.Children.Add(controls[i]); }
         foreach (var (button, icon, label) in new[] { (_back,"back","Back"), (_forward,"forward","Forward"), (_up,"up","Up one folder"), (_refresh,"refresh","Refresh current folder"), (_cancel,"cancel","Stop loading"), (_panelToggle,"panel","Toggle Right Panel") })
         { button.Content=BrowserPresentation.Icon(icon); button.Width=32; button.Classes.Add("quiet"); ToolTip.SetTip(button,label); AutomationProperties.SetName(button,label); }
@@ -157,12 +157,9 @@ public sealed partial class BrowserPane : UserControl
         ToolTip.SetTip(_go,"Open folder path"); AutomationProperties.SetName(_go,"Open folder path");
         _address.MinWidth=70; _address.Height=32; _address.Classes.Add("lf-input");
         AutomationProperties.SetName(_address,"Current folder path");
-        var scope=new Grid { ColumnDefinitions=new("Auto,*,Auto") };
-        scope.Children.Add(CreateLayoutControls());
-        Grid.SetColumn(_recursive,2); scope.Children.Add(_recursive);
-
-        var toolbarContent=new StackPanel { Children={toolbar,scope,CreateQueryToolbar()} };
-        var toolbarPanel=Panel(toolbarContent);toolbarPanel.Classes.Add("toolbar");center.Children.Add(toolbarPanel);
+        var navigationBand = new Border { Classes = { "browser-band" }, Child = toolbar };
+        var toolbarContent = new StackPanel { Spacing = 3, Children = { navigationBand, CreateQueryToolbar() } };
+        center.Children.Add(toolbarContent);
         var media=CreateCardGrid();
         var mediaPanel=Panel(media,false); Grid.SetRow(mediaPanel,2); center.Children.Add(mediaPanel); Grid.SetColumn(center,2);layout.Children.Add(center);
         var details=new StackPanel { Spacing=12, Children={_source,_summary} };
@@ -428,7 +425,7 @@ public sealed partial class BrowserPane : UserControl
     {
         if(e.Handled)return;
         var primary=OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        if(e.KeyModifiers==primary && e.Key==Key.F && _queryToolbar?.IsEnabled==true)
+        if(e.KeyModifiers==primary && e.Key==Key.F && _search.IsEffectivelyEnabled)
         { e.Handled=true; _search.Focus(NavigationMethod.Tab); _search.SelectAll(); }
         else if(e.KeyModifiers==primary && e.Key==Key.I)
         { e.Handled=true; ToggleRightPanel(); }

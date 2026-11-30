@@ -275,7 +275,7 @@
     <Setter Property="BorderThickness" Value="1,0,0,0"/><Setter Property="CornerRadius" Value="0"/>
     <Setter Property="Padding" Value="0"/>
   </Style>
-  <Style Selector="FlyoutPresenter.browser-filter-popup">
+  <Style Selector="Border.browser-filter-popup">
     <Setter Property="Padding" Value="0"/><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource LightflowDivider}"/><Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="8"/><Setter Property="MaxHeight" Value="620"/>

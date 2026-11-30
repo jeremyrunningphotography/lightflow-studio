@@ -22,6 +22,7 @@ public sealed partial class BrowserPane
     private readonly Button _queryDirection = new() { Width = 32, Classes = { "browser-sort-direction" } };
     private readonly ComboBox _querySort = new() { MinWidth = 132, Classes = { "browser-sort-field" } };
     private readonly Button _filterButton = LightflowTheme.Button("Filter");
+    private readonly Popup _filterPopup = new();
     private WrapPanel? _queryToolbar;
     private BrowserQuery? _shownQuery;
     private long _shownQueryEditorRevision = -1;
@@ -80,19 +81,31 @@ public sealed partial class BrowserPane
         AutomationProperties.SetName(_filterButton, "Filter");
         var scroll = new ScrollViewer { Content = _filterContent,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedRight,
-            FlyoutPresenterClasses = { "browser-filter-popup" }, Content = scroll };
-        flyout.Opening += (_, _) =>
+        _filterPopup.Placement = PlacementMode.BottomEdgeAlignedRight;
+        _filterPopup.PlacementTarget = _filterButton;
+        _filterPopup.ShouldUseOverlayLayer = true;
+        _filterPopup.IsLightDismissEnabled = true;
+        _filterPopup.VerticalOffset = 4;
+        _filterPopup.Child = new Border { Classes = { "browser-filter-popup" }, Child = scroll };
+        _filterButton.Click += (_, _) =>
         {
+            if (_filterPopup.IsOpen) { _filterPopup.Close(); return; }
             BuildFilterContent();
             var available = TopLevel.GetTopLevel(this)?.ClientSize ?? new Size(360, 740);
             scroll.MaxHeight = Math.Min(618, Math.Max(200, available.Height - 180));
             scroll.Width = Math.Min(358, Math.Max(220, available.Width - 32));
             scroll.Offset = default;
+            _filterPopup.Open();
         };
-        flyout.Opened += (_, _) => LightflowTheme.State(_filterButton, "open", true);
-        flyout.Closed += (_, _) => LightflowTheme.State(_filterButton, "open", false);
-        _filterButton.Flyout = flyout;
+        _filterPopup.Opened += (_, _) => LightflowTheme.State(_filterButton, "open", true);
+        _filterPopup.Closed += (_, _) => LightflowTheme.State(_filterButton, "open", false);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key != Key.Escape || !_filterPopup.IsOpen) return;
+            _filterPopup.Close();
+            _filterButton.Focus();
+            e.Handled = true;
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Add(_filterButton, 10);
         _querySort.ItemsSource = SortChoices.Select(choice => choice.Label).ToArray();
         AutomationProperties.SetName(_querySort, "Sort by");
@@ -114,6 +127,7 @@ public sealed partial class BrowserPane
         _queryLock.Margin = new Thickness(8,0,0,0);
         _queryLock.VerticalAlignment = VerticalAlignment.Top;
         band.Children.Add(_queryLock);
+        band.Children.Add(_filterPopup);
         UpdateQueryLock();
         DetachedFromVisualTree += (_, _) => _searchDelay.Stop();
         return new StackPanel { Children = { new Border { Classes = { "browser-band" }, Child = band }, _queryChips } };
@@ -216,7 +230,7 @@ public sealed partial class BrowserPane
         clear.Click += (_, _) =>
         {
             _model.SetQuery(_model.Query with { Filters = _model.Query.Filters.Where(p => p.Field == BrowserFilterField.MediaType).ToArray() });
-            _filterButton.Flyout?.Hide();
+            _filterPopup.Close();
         };
         var heading = SectionLabel("Filters");
         heading.Margin = new Thickness(0);

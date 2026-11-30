@@ -18,9 +18,9 @@ public sealed partial class BrowserPane
     private readonly Dictionary<BrowserFilterPredicate, ToggleButton> _typeButtons = [];
     private readonly WrapPanel _queryChips = new();
     private readonly StackPanel _filterContent = new() { Spacing = 6, Margin = new Thickness(10) };
-    private readonly Button _queryDirection = new();
+    private readonly Button _queryDirection = LightflowTheme.Button("↑");
     private readonly ComboBox _querySort = new();
-    private readonly Button _filterButton = new() { Content = "Filter ▾" };
+    private readonly Button _filterButton = LightflowTheme.Button("Filter ▾");
     private WrapPanel? _queryToolbar;
     private BrowserQuery? _shownQuery;
     private long _shownQueryEditorRevision = -1;
@@ -94,6 +94,13 @@ public sealed partial class BrowserPane
         void Add(Control control)
         {
             control.Margin = new Thickness(0, 0, 4, 4);
+            control.Height = 34;
+            if (control is ToggleButton toggle)
+            {
+                toggle.Classes.Add("lf-grid-mode");
+                toggle.Width = double.NaN;
+                toggle.Padding = new Thickness(10, 4);
+            }
             _queryToolbar.Children.Add(control);
         }
     }

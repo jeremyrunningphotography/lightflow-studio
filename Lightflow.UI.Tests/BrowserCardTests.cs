@@ -135,21 +135,21 @@ public sealed partial class BrowserTests
                 var rowPresenter = row.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
                     .First(presenter => presenter.Name == "PART_ContentPresenter");
                 var point = card.TranslatePoint(new Point(30, 30), window)!.Value;
-                var before = chrome.Background;
-                var border = chrome.BorderBrush;
+                var before = chrome.Background?.ToString();
+                var border = chrome.BorderBrush?.ToString();
                 window.MouseMove(point);
-                Assert.Equal(before, chrome.Background);
-                Assert.Equal(border, chrome.BorderBrush);
+                Assert.Equal(before, chrome.Background?.ToString());
+                Assert.Equal(border, chrome.BorderBrush?.ToString());
                 window.MouseDown(point, MouseButton.Left);
                 Assert.Empty(model.SelectedAssetKeys);
-                Assert.Equal(before, chrome.Background);
-                Assert.Equal(border, chrome.BorderBrush);
+                Assert.Equal(before, chrome.Background?.ToString());
+                Assert.Equal(border, chrome.BorderBrush?.ToString());
                 Assert.True(rowPresenter.Background is null or Avalonia.Media.ISolidColorBrush { Color.A: 0 });
                 window.MouseUp(point, MouseButton.Left);
                 Assert.True(model.IsAssetSelected(asset.AssetId));
-                Assert.NotEqual(before, chrome.Background);
+                Assert.NotEqual(before, chrome.Background?.ToString());
                 await model.SelectAsync(null);
-                Assert.Equal(before?.ToString(), chrome.Background?.ToString());
+                Assert.Equal(before, chrome.Background?.ToString());
             }
         }
         finally { window.Close(); model.Suspend(); }

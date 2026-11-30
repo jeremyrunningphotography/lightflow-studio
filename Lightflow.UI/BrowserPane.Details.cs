@@ -29,7 +29,7 @@ public sealed partial class BrowserPane
 
     private Control CreateLayoutControls()
     {
-        var group=new StackPanel { Orientation=Orientation.Horizontal,Spacing=1,Margin=new Thickness(0,0,8,0) };
+        var group=new StackPanel { Orientation=Orientation.Horizontal,Spacing=1 };
         foreach(var mode in Enum.GetValues<BrowserLayoutMode>())
         {
             var button=new ToggleButton { Classes={"lf-grid-mode"},Width=32,Height=28 };

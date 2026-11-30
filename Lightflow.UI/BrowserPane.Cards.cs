@@ -21,7 +21,6 @@ public sealed partial class BrowserPane
     private Slider? _sizeSlider;
     private Button? _smallerThumbnails;
     private Button? _largerThumbnails;
-    private TextBlock? _sizeLabel;
     public BrowserThumbnailSize ThumbnailSize => _thumbnailSize;
     private Guid? _focusedCard;
     private readonly TextBlock _gridEmpty = LightflowTheme.Text("Choose a location", "muted");
@@ -136,19 +135,14 @@ public sealed partial class BrowserPane
         {
             Minimum = 0, Maximum = BrowserThumbnailSizing.Levels.Count - 1,
             TickFrequency = 1, SmallChange = 1, LargeChange = 1, IsSnapToTickEnabled = true,
-            Width = 86, VerticalAlignment = VerticalAlignment.Center
+            Width = 64, VerticalAlignment = VerticalAlignment.Center
         };
         AutomationProperties.SetName(_sizeSlider, "Browser thumbnail size");
         AutomationProperties.SetAutomationId(_sizeSlider, "BrowserThumbnailSizeSlider");
-        _sizeLabel = LightflowTheme.Text("", "muted");
-        _sizeLabel.Width = 68;
-        _sizeLabel.VerticalAlignment = VerticalAlignment.Center;
-        _sizeLabel.FontSize = 11;
         controls.Children.Add(separator);
         controls.Children.Add(_smallerThumbnails);
         controls.Children.Add(_sizeSlider);
         controls.Children.Add(_largerThumbnails);
-        controls.Children.Add(_sizeLabel);
         UpdateThumbnailSizeControls();
         _sizeSlider.ValueChanged += (_, e) => SetThumbnailSize(BrowserThumbnailSizing.Clamp((int)Math.Round(e.NewValue)));
         return controls;
@@ -173,7 +167,6 @@ public sealed partial class BrowserPane
         _sizeSlider.Value = (int)_thumbnailSize;
         _smallerThumbnails!.IsEnabled = _thumbnailSize != BrowserThumbnailSize.Small;
         _largerThumbnails!.IsEnabled = _thumbnailSize != BrowserThumbnailSize.Maximum;
-        _sizeLabel!.Text = label;
         ToolTip.SetTip(_sizeSlider, $"Thumbnail size: {label}");
         AutomationProperties.SetHelpText(_sizeSlider, $"Current level: {label}. Use the arrow keys to change the size.");
     }

@@ -10,6 +10,7 @@ public sealed record BrowserDetailsColumn(string Id, string Title, double Width,
 /// <summary>Shipping Windows BrowserDetails inventory. Presentation only, never a query owner.</summary>
 public static class BrowserDetailsLayout
 {
+    internal const double PreviewColumnInset = 7;
     internal const double DefaultPreviewColumnWidth = 112;
     public static IReadOnlyList<BrowserDetailsColumn> Columns { get; } = [
         new("preview","Preview",DefaultPreviewColumnWidth), new("name","Name",240), new("rating","Rating",88), new("flag","Flag",86),

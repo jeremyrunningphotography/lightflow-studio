@@ -11,7 +11,7 @@ internal sealed class BrowserDetailsColumnState
 
     public BrowserColumnPreference Rendered(BrowserColumnPreference column) =>
         column.Id == "preview" && !column.FixedPreviewWidth && column.Width == BrowserDetailsLayout.DefaultPreviewColumnWidth
-            ? column with { Width = BrowserThumbnailSizing.Details(Size).Width + 14 }
+            ? column with { Width = BrowserThumbnailSizing.Details(Size).Width + 2 * BrowserDetailsLayout.PreviewColumnInset }
             : column;
 
     public void SetSize(BrowserThumbnailSize size)

@@ -1179,3 +1179,9 @@ history and GitHub searches surfaced no competing 056. The owner confirmed
 Windows availability while direct DARKMATTER verification was unavailable.
 Local Mac owner acceptance precedes separately authorized Windows qualification
 and the eventual single PR.
+
+
+I01 (`ca53eeaf2553f65eae09feba3f45fd2234f58870`) received 17/17 Mac owner
+hands-on passes. The owner approved the six sizing levels and requested an I02
+visual pass covering the compact size controls, Details thumbnail spacing and
+the redundant toolbar folder name. Final Mac visual acceptance is pending.

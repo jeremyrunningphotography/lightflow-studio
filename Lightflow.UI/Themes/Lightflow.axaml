@@ -74,7 +74,6 @@
   <Style Selector="TextBlock.lf-text.status"><Setter Property="Foreground" Value="{DynamicResource LightflowMuted}"/><Setter Property="FontSize" Value="12"/></Style>
   <Style Selector="TextBlock.lf-text.heading"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
   <Style Selector="TextBlock.lf-text.panel-heading"><Setter Property="FontWeight" Value="SemiBold"/></Style>
-  <Style Selector="TextBlock.lf-text.location-heading"><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
   <Style Selector="TextBlock.lf-text.navigation"><Setter Property="Foreground" Value="{DynamicResource LightflowNavigation}"/></Style>
   <Style Selector="Button.lf-button"><Setter Property="Theme" Value="{StaticResource LightflowButtonTheme}"/></Style>
   <Style Selector="ToggleButton.lf-button.scope"><Setter Property="Theme" Value="{StaticResource LightflowButtonTheme}"/><Setter Property="Foreground" Value="{DynamicResource LightflowMuted}"/></Style>

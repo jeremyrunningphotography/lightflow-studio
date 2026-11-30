@@ -36,6 +36,7 @@ internal sealed class BrowserDetailsRow : Button
     }
     private void ApplyColumns()
     {
+        var geometry = BrowserThumbnailSizing.Details(_columns.Size);
         var visible=_columns.Columns.Where(c=>c.Visible).Select(_columns.Rendered).ToArray();
         // Position is derived from field identity, never from visual child/enumerator order.
         // Do not detach surviving cells: a reorder must retain row focus and Preview bitmaps.
@@ -49,13 +50,20 @@ internal sealed class BrowserDetailsRow : Button
             _cells.ColumnDefinitions[i].Width=new GridLength(column.Width);
             if(!_content.TryGetValue(column.Id,out var cell))
             {
-                cell=column.Id=="preview" ? new BrowserThumbnailCell(_model,AssetId,details:true) { HorizontalAlignment=HorizontalAlignment.Left }
+                cell=column.Id=="preview" ? new BrowserThumbnailCell(_model,AssetId,details:true)
+                    { HorizontalAlignment=HorizontalAlignment.Center, ClipToBounds=true }
                     : LightflowTheme.Text("","metadata");
-                cell.Margin=new Thickness(8,0,6,0); cell.VerticalAlignment=VerticalAlignment.Center;
+                cell.Margin=column.Id=="preview" ? new Thickness(BrowserDetailsLayout.PreviewColumnInset,0) : new Thickness(8,0,6,0);
+                cell.VerticalAlignment=VerticalAlignment.Center;
                 cell.Tag=column.Id;
                 AutomationProperties.SetAutomationId(cell,"BrowserDetailsCell-"+column.Id);
                 if(cell is TextBlock text) { text.TextWrapping=TextWrapping.NoWrap; text.TextTrimming=TextTrimming.CharacterEllipsis; }
                 _content[column.Id]=cell;
+            }
+            if (cell is BrowserThumbnailCell preview)
+            {
+                preview.Width = Math.Min(geometry.Width, column.Width - 2 * BrowserDetailsLayout.PreviewColumnInset);
+                preview.Height = geometry.Height;
             }
             Grid.SetColumn(cell,i);
             if(!_cells.Children.Contains(cell))_cells.Children.Add(cell);
@@ -63,19 +71,8 @@ internal sealed class BrowserDetailsRow : Button
             if(previous!=i)_cells.Children.Move(previous,i);
         }
         Width=visible.Sum(c=>c.Width);
-        ApplySize();
-        Apply();
-    }
-    private void ApplySize()
-    {
-        var geometry = BrowserThumbnailSizing.Details(_columns.Size);
         Height = geometry.RowHeight;
-        if (_content.TryGetValue("preview", out var preview))
-        {
-            var width = _columns.Rendered(_columns.Columns.Single(column => column.Id == "preview")).Width;
-            preview.Width = Math.Min(geometry.Width, width - preview.Margin.Left - preview.Margin.Right);
-            preview.Height = geometry.Height;
-        }
+        Apply();
     }
 
     private void Changed(object? sender,PropertyChangedEventArgs e)=>Apply();

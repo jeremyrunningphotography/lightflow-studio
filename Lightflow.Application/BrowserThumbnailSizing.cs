@@ -26,14 +26,19 @@ public static class BrowserThumbnailSizing
         _ => throw new ArgumentOutOfRangeException(nameof(size))
     };
 
-    public static (int Width, int Height, int RowHeight) Details(BrowserThumbnailSize size) => size switch
+    public static (int Width, int Height, int RowHeight) Details(BrowserThumbnailSize size)
     {
-        BrowserThumbnailSize.Small => (72, 40, 50),
-        BrowserThumbnailSize.Medium => (98, 54, 64),
-        BrowserThumbnailSize.Large => (120, 68, 78),
-        BrowserThumbnailSize.ExtraLarge => (144, 82, 92),
-        BrowserThumbnailSize.Huge => (168, 96, 106),
-        BrowserThumbnailSize.Maximum => (192, 110, 120),
-        _ => throw new ArgumentOutOfRangeException(nameof(size))
-    };
+        // Ten points of vertical space include the row separator and selection chrome.
+        (int Width, int Height) box = size switch
+        {
+            BrowserThumbnailSize.Small => (72, 40),
+            BrowserThumbnailSize.Medium => (98, 54),
+            BrowserThumbnailSize.Large => (120, 68),
+            BrowserThumbnailSize.ExtraLarge => (144, 82),
+            BrowserThumbnailSize.Huge => (168, 96),
+            BrowserThumbnailSize.Maximum => (192, 110),
+            _ => throw new ArgumentOutOfRangeException(nameof(size))
+        };
+        return (box.Width, box.Height, box.Height + 10);
+    }
 }

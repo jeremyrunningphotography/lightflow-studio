@@ -67,7 +67,7 @@ public partial class MainWindow
             var columns = _browserGrid.Rows.FirstOrDefault()?.Tiles.Count ?? 1;
             var distance = command.Distance == NavigationDistance.Row ? columns : command.Distance == NavigationDistance.Page ?
                 columns * Math.Max(1, (int)((FindBrowserGridScrollViewer()?.ViewportHeight ?? 380) /
-                    (_browserLayoutMode == BrowserLayoutMode.Details ? BrowserDetails.RowHeight : 150))) : 1;
+                    (_browserLayoutMode == BrowserLayoutMode.Details ? _browserDetailsRowHeight : 150))) : 1;
             arguments = nav with { Distance = Math.Clamp(distance, 1, 10000) };
         }
         _ = InvokeBrowserActionAsync(command.Action.Id, arguments, repeat, ActionInputKind.Keyboard);

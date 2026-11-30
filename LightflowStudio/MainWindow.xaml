@@ -793,7 +793,8 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <DataTemplate x:Key="BrowserDetailsPreviewTemplate">
-   <Grid Height="54" Margin="8,0,6,0">
+   <Grid Width="{DynamicResource BrowserDetailsPreviewWidth}" Height="{DynamicResource BrowserDetailsPreviewHeight}"
+    HorizontalAlignment="Center" VerticalAlignment="Center" ClipToBounds="True">
     <local:OrientedPreviewImage AssetId="{Binding AssetId}" Source="{Binding ThumbnailPath, Converter={x:Static local:CachedPreviewImageConverter.Instance}}" Stretch="Uniform"/>
     <TextBlock Text="{Binding CategoryGlyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{StaticResource MutedTextBrush}"
      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding HasThumbnail, Converter={StaticResource InverseBoolToVisibility}}"/>
@@ -803,7 +804,7 @@
    </Grid>
   </DataTemplate>
   <DataTemplate x:Key="BrowserDetailsRowsTemplate">
-   <Border DataContext="{Binding Tiles[0]}" Height="64" HorizontalAlignment="Left" Width="{DynamicResource BrowserDetailsWidth}" BorderThickness="0,0,0,1"
+   <Border DataContext="{Binding Tiles[0]}" Height="{DynamicResource BrowserDetailsRowHeight}" HorizontalAlignment="Left" Width="{DynamicResource BrowserDetailsWidth}" BorderThickness="0,0,0,1"
     MouseLeftButtonDown="BrowserGridTile_MouseLeftButtonDown" MouseLeftButtonUp="BrowserGridTile_MouseLeftButtonUp"
     MouseRightButtonDown="BrowserGridTile_MouseRightButtonDown" ContextMenuOpening="BrowserGridTile_ContextMenuOpening"
     AllowDrop="True" DragOver="BrowserGridTile_DragOver" Drop="BrowserGridTile_Drop"

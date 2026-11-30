@@ -1192,3 +1192,13 @@ hands-on passes. The outstanding sizing-control appearance and interaction
 are the sole I03 scope. Final Mac visual acceptance remains pending.
 
 The owner accepted I03 in full on 2026-11-30. The [Mac acceptance record](qualification/browser-thumbnail-sizing-489-mac-acceptance.md) preserves the cumulative owner dispositions and identifies the accepted implementation commit and tree. Mac acceptance is PASS. Assignment 056 and #489 remain active through coordinated Windows delivery and merge. Windows work awaits separate allocation and authorization.
+
+### 057 reservation
+
+LF-WIN-DEV-057 — Windows Thumbnail Sizing is reserved for #489 under #480.
+The independent DARKMATTER clone is
+`C:\Git\Agents\LF-WIN-DEV-057-WindowsThumbnailSizing` on
+`codex/489-unified-browser-thumbnail-sizing`. Live main was
+`46201b4493cb5174afefd209ed4994c3607d5983`. Checked live refs and registries,
+the supplied Mac allocation audit, and DARKMATTER workspace names and refs.
+No competing 057 allocation surfaced. Windows work is in progress.

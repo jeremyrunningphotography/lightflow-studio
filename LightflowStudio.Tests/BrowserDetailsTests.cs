@@ -28,6 +28,23 @@ public sealed class BrowserDetailsTests
         Assert.Equal(240, restored.Single(c => c.Id == "name").Width);
     }
 
+    [Theory]
+    [InlineData(68, null, 112, false)]
+    [InlineData(112, null, 112, false)]
+    [InlineData(78, null, 78, true)]
+    [InlineData(112, true, 112, true)]
+    [InlineData(68, true, 68, true)]
+    public void PreviewWidth_NormalizesLegacyAndExplicitModes(
+        double savedWidth, bool? savedManual, double expectedWidth, bool expectedManual)
+    {
+        var columns = BrowserDetails.Normalize([
+            new() { Id = "preview", Width = savedWidth, Visible = true, PreviewWidthIsManual = savedManual }
+        ]);
+        Assert.Equal(expectedWidth, columns[0].Width);
+        Assert.Equal(expectedManual, columns[0].PreviewWidthIsManual);
+        Assert.Equal(columns, BrowserDetails.Normalize(columns));
+    }
+
     [Fact]
     public void LiveResort_RetainsStableShiftAnchorAndSelectedPreviewObjects()
     {
@@ -197,6 +214,47 @@ public sealed class BrowserDetailsWpfTests(ITestOutputHelper output)
                 Assert.True(window.BrowserHybridViewButton.IsChecked);
                 await Pump();
                 output.WriteLine($"Grid → Details, 10,000 assets: {watch.Elapsed.TotalMilliseconds:F1} ms");
+                var preview = window.BrowserDetailsColumns[0];
+                (int GridWidth, int Width, int Height, int RowHeight)[] geometry =
+                    [(120, 72, 40, 50), (168, 98, 54, 64), (224, 120, 68, 78),
+                     (288, 144, 82, 92), (384, 168, 96, 106), (512, 192, 110, 120)];
+                foreach (var level in new[] { 0, 1, 2, 3, 4, 5, 0 })
+                {
+                    window.BrowserThumbnailSizeSlider.Value = level;
+                    var size = geometry[level];
+                    Assert.Equal(size.GridWidth, (double)window.Resources["BrowserTileWidth"]);
+                    Assert.Equal(size.Width + 14, preview.Width);
+                    await AssertPreviewGeometry(size.Width, size.Height, size.RowHeight);
+                }
+                window.BrowserThumbnailSizeIncreaseButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                await Pump();
+                Assert.Equal(1, window.BrowserThumbnailSizeSlider.Value);
+
+                preview.Width = 40;
+                window.BrowserThumbnailSizeSlider.Value = 5;
+                Assert.Equal(40, preview.Width);
+                await AssertPreviewGeometry(26, 110, 120);
+                preview.Width = 112;
+                window.BrowserDetailsColumns.Move(0, 1);
+                window.BrowserThumbnailSizeSlider.Value = 0;
+                Assert.Equal(112, preview.Width);
+                window.BrowserDetailsColumns.Move(1, 0);
+                window.BrowserThumbnailSizeSlider.Value = 1;
+                await Pump();
+
+                async Task AssertPreviewGeometry(int width, int height, int rowHeight)
+                {
+                    await Pump();
+                    var row = Children(window.BrowserGridRows).OfType<GridViewRowPresenter>().First();
+                    var box = (FrameworkElement)VisualTreeHelper.GetParent(
+                        Children(row).OfType<OrientedPreviewImage>().Single());
+                    Assert.Equal(width, box.ActualWidth);
+                    Assert.Equal(height, box.ActualHeight);
+                    Assert.Equal(rowHeight, ((FrameworkElement)VisualTreeHelper.GetParent(row)).ActualHeight);
+                    var x = box.TransformToAncestor(row).Transform(new Point()).X;
+                    Assert.InRange(Math.Abs(x - (preview.Width - width) / 2), 0, 1);
+                }
+
                 // Native WPF drag state, rendered with the shipping dark header style and real data rows.
                 var nativeHeaderType = typeof(GridViewHeaderRowPresenter);
                 var nativeFlags = BindingFlags.Instance | BindingFlags.NonPublic;

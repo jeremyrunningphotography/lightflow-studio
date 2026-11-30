@@ -14,15 +14,17 @@ internal sealed record WorkspaceDetailsColumn
     public string Id { get; init; } = "";
     public double Width { get; init; }
     public bool Visible { get; init; }
+    public bool? PreviewWidthIsManual { get; init; }
 }
 
 /// <summary>Stable, curated columns over the resident Browser projection. No data access belongs here.</summary>
 internal static class BrowserDetails
 {
-    public const double RowHeight = 64;
+    public const string PreviewColumnId = "preview";
+    public const double PreviewInset = 7;
     public static IReadOnlyList<BrowserDetailsColumn> Columns { get; } =
     [
-        new("preview", "Preview", 112, true),
+        new(PreviewColumnId, "Preview", BrowserThumbnailSizing.Details(BrowserThumbnailSizing.Default).Width + 2 * PreviewInset, true),
         new("name", "Name", 240, true, BrowserSortMode.Name),
         new("rating", "Rating", 88, true, BrowserSortMode.Rating),
         new("flag", "Flag", 86, true, BrowserSortMode.Flag),
@@ -49,11 +51,21 @@ internal static class BrowserDetails
         var result = new List<WorkspaceDetailsColumn>();
         foreach (var column in saved ?? [])
             if (column is not null && known.TryGetValue(column.Id ?? "", out var definition) && seen.Add(definition.Id))
-                result.Add(column with { Width = column.Id == "preview" && column.Width == 68 ? definition.Width :
-                    double.IsFinite(column.Width) && column.Width > 0
-                    ? Math.Clamp(column.Width, 40, 1200) : definition.Width });
+            {
+                var preview = column.Id == PreviewColumnId;
+                var width = double.IsFinite(column.Width) && column.Width > 0
+                    ? Math.Clamp(column.Width, 40, 1200) : definition.Width;
+                // Older builds saved both 68 and 112 as the default Preview width.
+                if (preview && column.PreviewWidthIsManual is null && width == 68) width = definition.Width;
+                result.Add(column with
+                {
+                    Width = width,
+                    PreviewWidthIsManual = preview ? column.PreviewWidthIsManual ?? width != definition.Width : null
+                });
+            }
         foreach (var column in Columns.Where(c => !seen.Contains(c.Id)))
-            result.Add(new() { Id = column.Id, Width = column.Width, Visible = column.Visible });
+            result.Add(new() { Id = column.Id, Width = column.Width, Visible = column.Visible,
+                PreviewWidthIsManual = column.Id == PreviewColumnId ? false : null });
         if (!result.Any(c => c.Visible))
             result[result.FindIndex(c => c.Id == "name")] = result.First(c => c.Id == "name") with { Visible = true };
         return result;

@@ -24,11 +24,11 @@ internal sealed class BrowserGridCard : Button
     private readonly Grid _composition;
     private BrowserCardMode _mode;
     public Guid AssetId => _asset.AssetId;
-    public BrowserGridCard(BrowserViewModel model, MediaAsset asset, BrowserCardMode mode, Func<MediaAsset, KeyModifiers, Task> select)
+    public BrowserGridCard(BrowserViewModel model, MediaAsset asset, BrowserCardMode mode, double width, Func<MediaAsset, KeyModifiers, Task> select)
     {
         _model = model; _asset = asset;
         Classes.Add("lf-grid-card");
-        Width = BrowserCardLayout.Width; Margin = new Thickness(0, 0, BrowserCardLayout.Gap, BrowserCardLayout.Gap);
+        Margin = new Thickness(0, 0, BrowserCardLayout.Gap, BrowserCardLayout.Gap);
         Padding = new Thickness(7); BorderThickness = new Thickness(1); CornerRadius = new CornerRadius(6);
         HorizontalContentAlignment = HorizontalAlignment.Stretch; VerticalContentAlignment = VerticalAlignment.Top;
         _preview = new BrowserThumbnailCell(model, asset.AssetId) { Width = double.NaN, Height = double.NaN, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
@@ -51,15 +51,16 @@ internal sealed class BrowserGridCard : Button
         AttachedToVisualTree += (_, _) => { model.PropertyChanged += Changed; ApplySelection(); };
         DetachedFromVisualTree += (_, _) => model.PropertyChanged -= Changed;
         GotFocus += (_, _) => ApplySelection(); LostFocus += (_, _) => ApplySelection();
-        SetMode(mode);
+        SetGeometry(mode, width);
     }
-    public void SetMode(BrowserCardMode mode)
+    public void SetGeometry(BrowserCardMode mode, double width)
     {
         _mode = mode;
-        Height = BrowserCardLayout.Height(mode);
+        Width = width;
+        Height = BrowserCardLayout.Height(mode, width);
         _upper.IsVisible = _lower.IsVisible = mode == BrowserCardMode.Info;
         _filename.IsVisible = mode != BrowserCardMode.Preview;
-        _surface.Height = mode == BrowserCardMode.Info ? BrowserCardLayout.InfoPreviewHeight : BrowserCardLayout.PreviewHeight;
+        _surface.Height = BrowserCardLayout.ImageHeight(mode, width);
         ApplySelection();
     }
     private void Changed(object? sender, PropertyChangedEventArgs e)

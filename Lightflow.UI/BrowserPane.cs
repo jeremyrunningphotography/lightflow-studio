@@ -33,7 +33,7 @@ public sealed partial class BrowserPane : UserControl
     public bool RightPanelOpen => _preferred.RightOpen;
     public event Action<BrowserLayout>? LayoutChanged;
     private readonly ListBox _assets = new() { SelectionMode = SelectionMode.Single, Classes={ "lf-assets" } };
-    private readonly TextBlock _location=Text("Choose a location","location-heading"), _message=Text("","status"), _summary=Text(""), _source=Text("");
+    private readonly TextBlock _message=Text("","status"), _summary=Text(""), _source=Text("");
     private readonly ToggleButton _recursive=new() {Classes={"lf-button","scope"}};
     private readonly Avalonia.Controls.Shapes.Path _scopeIcon=BrowserPresentation.Icon("folder");
     private readonly Button _back=Action("←"), _forward=Action("→"), _up=Action("↑"), _refresh=Action("↻"), _go=Action("Go"), _cancel=Action("Cancel");
@@ -129,6 +129,8 @@ public sealed partial class BrowserPane : UserControl
         _preferred=saved;
         _columnState.Set(BrowserDetailsLayout.Normalize(saved.DetailsColumns));
         _cardMode=saved.CardMode;
+        _thumbnailSize=saved.ThumbnailSize;
+        _columnState.SetSize(_thumbnailSize);
         model.RestoreLocation=saved.LastLocation;
         model.LocationRemembered+=bookmark=> { _preferred=_preferred with { LastLocation=bookmark }; LayoutChanged?.Invoke(_preferred); };
         var layout=_layout=new Grid { ColumnDefinitions=new("280,8,*,0,0") };
@@ -149,8 +151,6 @@ public sealed partial class BrowserPane : UserControl
         _address.MinWidth=70; _address.Height=32; _address.Classes.Add("lf-input");
         AutomationProperties.SetName(_address,"Current folder path");
         var scope=new Grid { ColumnDefinitions=new("Auto,*,Auto") };
-        _location.TextTrimming=TextTrimming.CharacterEllipsis; _location.TextWrapping=TextWrapping.NoWrap;
-        _location.VerticalAlignment=VerticalAlignment.Center; Grid.SetColumn(_location,1); scope.Children.Add(_location);
         scope.Children.Add(CreateLayoutControls());
         Grid.SetColumn(_recursive,2); scope.Children.Add(_recursive);
 
@@ -328,8 +328,6 @@ public sealed partial class BrowserPane : UserControl
         // selection/progress publications must leave intentional text alone.
         if (_displayedLocation!=currentPath) RestoreAddress();
         _up.IsEnabled=_model.CanGoUp; _refresh.IsEnabled=_model.CanRefresh;
-        _location.Text=_model.Location?.Name ?? "Choose a location";
-        ToolTip.SetTip(_location,_model.Location?.AbsolutePath);
         UpdateBrowserMessage();
         if(!ReferenceEquals(_shownRoots,_model.Roots))
         {
@@ -436,6 +434,7 @@ public sealed partial class BrowserPane : UserControl
     {
         _displayedLocation=_model.Location?.AbsolutePath ?? "";
         _address.Text=_displayedLocation;
+        ToolTip.SetTip(_address,_model.Location?.AbsolutePath);
     }
     private Task NavigateFromToolbarAsync(Func<Task> navigate)
     {

@@ -49,7 +49,7 @@ public partial class MainWindow
         {
             var fullscreen = window._playerViewerHost?.IsFullscreen == true;
             if (id == ReviewShellActions.ThumbnailSize) {
-                var available = !Player && window._browserLayoutMode != BrowserLayoutMode.Details;
+                var available = !Player;
                 return new(available, available ? ActionUnavailableReason.None : ActionUnavailableReason.InactivePresentation);
             }
             if (id is ReviewShellActions.TogglePanel or ReviewShellActions.ShowPanel) {

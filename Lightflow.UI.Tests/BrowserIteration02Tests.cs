@@ -31,7 +31,14 @@ public sealed partial class BrowserTests
         }
         Orange(first);
         first.Focus(NavigationMethod.Directional); window.KeyPressQwerty(PhysicalKey.ArrowRight, 0); window.KeyReleaseQwerty(PhysicalKey.ArrowRight, 0); Dispatcher.UIThread.RunJobs();window.UpdateLayout();
-        Assert.True(model.IsAssetSelected(assets[1].AssetId)); Orange(Card(1));
+        Assert.True(model.IsAssetSelected(assets[1].AssetId));
+        Assert.Single(model.SelectedAssetKeys);
+        Assert.True(first.IsPointerOver);
+        Assert.False(first.IsFocused);
+        Assert.True(Card(1).IsFocused);
+        var formerChrome = first.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Chrome");
+        Assert.Equal(Color.Parse("#2B303A"), (formerChrome.BorderBrush as ISolidColorBrush)?.Color);
+        Orange(Card(1));
         window.MouseMove(Card(1).TranslatePoint(new Point(30,30),window)!.Value); window.UpdateLayout(); Orange(Card(1));
         window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Shift); window.KeyReleaseQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Shift);
         Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); Assert.Equal(2, model.SelectedAssetKeys.Count);
@@ -76,7 +83,8 @@ public sealed partial class BrowserTests
                 if(pane.RightPanelOpen!=open)pane.ToggleRightPanel();window.UpdateLayout();
                 var point=group.TranslatePoint(default,window)!.Value;
                 Assert.True(point.X>=0 && point.X+group.Bounds.Width<=window.Bounds.Width);
-                Assert.True(point.Y>window.Bounds.Height-40); Assert.InRange(group.Bounds.Width,81,82);
+                Assert.True(point.Y>window.Bounds.Height-40); Assert.InRange(buttons.Sum(button => button.Bounds.Width),81,82);
+                Assert.True(group.Bounds.Width > 81);
                 Assert.Equal(3,window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Count(b=>Avalonia.Automation.AutomationProperties.GetName(b)?.EndsWith(" view")==true));
             }
         }

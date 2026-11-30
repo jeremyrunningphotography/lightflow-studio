@@ -1456,6 +1456,7 @@ public partial class MainWindow : Window
         Resources["BrowserTileThumbnailHeight"] = BrowserGridLayout.ThumbnailAreaHeightFor(size);
         Resources["BrowserTileInfoPreviewHeight"] = Math.Max(48, BrowserGridLayout.ThumbnailAreaHeightFor(size) - 30);
         Resources["BrowserStateIconSpacing"] = new Thickness(0, 0, size == BrowserThumbnailSize.Small ? 3 : 7, 0);
+        ApplyBrowserDetailsThumbnailSize();
         UpdateBrowserGridColumns();
     }
 

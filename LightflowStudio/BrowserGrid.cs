@@ -368,7 +368,6 @@ internal sealed class BrowserGridRow(IReadOnlyList<BrowserGridTile> tiles)
 /// ExtraLarge keep their original 0-3 values and every already-persisted level continues to mean exactly the
 /// same size.
 /// </summary>
-internal enum BrowserThumbnailSize { Small, Medium, Large, ExtraLarge, Huge, Maximum }
 
 /// <summary>Global Browser presentation intent. It changes tile composition only.</summary>
 internal enum BrowserViewMode { Preview, Info, Hybrid }
@@ -391,45 +390,14 @@ internal static class BrowserGridLayout
     /// exist" (the slider's Minimum/Maximum and persisted-value clamping both derive from this) and "what
     /// index does a level occupy" (persisted/restored as a plain level index, see <see cref="ThumbnailSizeFromLevel"/>).
     /// </summary>
-    public static readonly IReadOnlyList<BrowserThumbnailSize> ThumbnailSizes =
-        [BrowserThumbnailSize.Small, BrowserThumbnailSize.Medium, BrowserThumbnailSize.Large, BrowserThumbnailSize.ExtraLarge,
-            BrowserThumbnailSize.Huge, BrowserThumbnailSize.Maximum];
+    public static readonly IReadOnlyList<BrowserThumbnailSize> ThumbnailSizes = BrowserThumbnailSizing.Levels;
+    public const BrowserThumbnailSize DefaultThumbnailSize = BrowserThumbnailSizing.Default;
 
-    public const BrowserThumbnailSize DefaultThumbnailSize = BrowserThumbnailSize.Medium;
-
-    /// <summary>Clamps an arbitrary (e.g. persisted, possibly stale or out-of-range) level index into a valid <see cref="BrowserThumbnailSize"/>. Never throws.</summary>
-    public static BrowserThumbnailSize ThumbnailSizeFromLevel(int level) =>
-        ThumbnailSizes[Math.Clamp(level, 0, ThumbnailSizes.Count - 1)];
-
-    /// <summary>
-    /// Moves exactly one level up (<paramref name="delta"/> = 1) or down (-1) within the valid range,
-    /// clamped rather than wrapping at either end — the shared step operation behind the presentation
-    /// control's decrease/increase buttons. <see cref="BrowserThumbnailSize"/>'s declared order matches
-    /// <see cref="ThumbnailSizes"/>' index order exactly, so the enum's own underlying value already *is*
-    /// its list index; this reuses <see cref="ThumbnailSizeFromLevel"/>'s existing clamp rather than a
-    /// second bounds check.
-    /// </summary>
+    public static BrowserThumbnailSize ThumbnailSizeFromLevel(int level) => BrowserThumbnailSizing.Clamp(level);
     public static BrowserThumbnailSize StepLevel(BrowserThumbnailSize current, int delta) =>
         ThumbnailSizeFromLevel((int)current + delta);
 
-    /// <summary>
-    /// Tile footprint per size level. <c>Maximum</c>'s 512px width sits exactly at the #70 thumbnail
-    /// generator's maximum source dimension (see <c>WicImageThumbnailRenderer</c>/<c>FfmpegVideoThumbnailRenderer</c>,
-    /// both <c>maximumPixelDimension = 512</c>) — the largest size a landscape-oriented cached thumbnail can
-    /// fill without any upscaling, and the practical ceiling this revision works within rather than
-    /// introducing a second, higher-resolution Preview tier. Every level at or under 512 on both axes stays
-    /// within that ceiling.
-    /// </summary>
-    public static double TileWidthFor(BrowserThumbnailSize size) => size switch
-    {
-        BrowserThumbnailSize.Small => 120,
-        BrowserThumbnailSize.Medium => TileWidth,
-        BrowserThumbnailSize.Large => 224,
-        BrowserThumbnailSize.ExtraLarge => 288,
-        BrowserThumbnailSize.Huge => 384,
-        BrowserThumbnailSize.Maximum => 512,
-        _ => throw new ArgumentOutOfRangeException(nameof(size))
-    };
+    public static double TileWidthFor(BrowserThumbnailSize size) => BrowserThumbnailSizing.GridWidth(size);
 
     /// <summary>Thumbnail-image area height per size level, proportional to <see cref="TileWidthFor"/>.</summary>
     public static double ThumbnailAreaHeightFor(BrowserThumbnailSize size) => size switch

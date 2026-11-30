@@ -1,10 +1,26 @@
+using LightflowStudio;
+
 namespace Lightflow.UI;
 
 /// <summary>One immutable, ID-keyed column snapshot shared by headers and every retained/recycled row.</summary>
 internal sealed class BrowserDetailsColumnState
 {
     public IReadOnlyList<BrowserColumnPreference> Columns { get; private set; } = BrowserDetailsLayout.Normalize(null);
+    public BrowserThumbnailSize Size { get; private set; } = BrowserThumbnailSizing.Default;
     public event Action? Changed;
+
+    public BrowserColumnPreference Rendered(BrowserColumnPreference column) =>
+        column.Id == "preview" && !column.FixedPreviewWidth && column.Width == BrowserDetailsLayout.DefaultPreviewColumnWidth
+            ? column with { Width = BrowserThumbnailSizing.Details(Size).Width + 2 * BrowserDetailsLayout.PreviewColumnInset }
+            : column;
+
+    public void SetSize(BrowserThumbnailSize size)
+    {
+        if (Size == size) return;
+        Size = size;
+        Changed?.Invoke();
+    }
+
     public void Set(IReadOnlyList<BrowserColumnPreference> columns)
     {
         Columns=BrowserDetailsLayout.Normalize(columns);

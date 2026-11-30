@@ -401,3 +401,14 @@ slice. LF-WIN-ADM-043 owns fresh qualification and single-PR closeout under expl
 normal-merge authorization. Unified sizing, search/filter/sort, further metadata
 and NAS scan performance remain separate work; wider Mac compatibility remains
 incomplete. [H043](SOURCES.md#h043--details-owner-acceptance-and-closeout)
+
+
+### November 30 — Unified Browser thumbnail sizing reaches owner acceptance
+
+**AI-authored continuation.** The shared sizing contract gives Windows and
+macOS one remembered six-level preference across Grid and Details. Both
+platforms scale Details rows and center Previews within automatic or manual
+columns using the existing cache. macOS also corrected the selection outline
+during arrow navigation. The owner accepted Mac I03 and all 26 Windows I01
+checks. Integration and CI provenance belong to the #489 delivery record.
+[H057](SOURCES.md#h057--unified-browser-thumbnail-sizing)

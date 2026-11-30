@@ -293,6 +293,33 @@ public sealed partial class BrowserTests
         var ready=window.GetVisualDescendants().OfType<TextBlock>().Single(t=>t.Text=="Ready");
         Assert.True(ready.TranslatePoint(default,window)!.Value.X < pane.StatusView.TranslatePoint(default,window)!.Value.X);
         Assert.Contains(pane.StatusView.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text==$"{assets.Length} items · 1 selected");
+        var slider=window.GetVisualDescendants().OfType<Slider>().Single(c =>
+            Avalonia.Automation.AutomationProperties.GetAutomationId(c)=="BrowserThumbnailSizeSlider");
+        var sizing=Assert.IsType<StackPanel>(slider.Parent);
+        Assert.Collection(sizing.Children, c=>Assert.IsType<Border>(c), c=>Assert.IsType<Button>(c),
+            c=>Assert.Same(slider,c), c=>Assert.IsType<Button>(c));
+        foreach (var mode in Enum.GetValues<BrowserLayoutMode>().Reverse())
+        {
+            var control=pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(c =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(c)==$"Browser{mode}LayoutButton");
+            control.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+            Assert.Equal(mode,pane.Presentation);
+            Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t=>t.Classes.Contains("location-heading"));
+            Assert.Equal(model.Location?.AbsolutePath ?? "",address.Text);
+            Assert.Equal(model.Location?.AbsolutePath,ToolTip.GetTip(address));
+            Assert.Equal("Current folder path",Avalonia.Automation.AutomationProperties.GetName(address));
+            foreach (var level in BrowserThumbnailSizing.Levels)
+            {
+                slider.Value=(int)level;
+                var label=level==BrowserThumbnailSize.ExtraLarge ? "Extra Large" : level.ToString();
+                Assert.Equal(level,pane.ThumbnailSize);
+                Assert.Equal($"Thumbnail size: {label}",ToolTip.GetTip(slider));
+                Assert.Contains($"Current level: {label}",Avalonia.Automation.AutomationProperties.GetHelpText(slider));
+            }
+            slider.Value=(int)BrowserThumbnailSizing.Default;
+        }
+        window.UpdateLayout();
         if(Environment.GetEnvironmentVariable("LIGHTFLOW_UI_EVIDENCE") is { } evidence)
         {
             System.IO.Directory.CreateDirectory(evidence);

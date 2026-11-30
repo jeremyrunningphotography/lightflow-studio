@@ -19,6 +19,7 @@ public partial class MainWindow
     private readonly Dictionary<string, GridViewColumn> _detailsColumns = [];
     private IReadOnlyList<WorkspaceDetailsColumn> _detailsLayout = [];
     private bool _changingDetailsColumns;
+    private double _browserDetailsRowHeight;
     private Guid? _browserKeyboardCurrentAssetId;
     private int _browserLayoutRevision;
     public GridViewColumnCollection BrowserDetailsColumns => _browserDetailsView.Columns;
@@ -62,7 +63,7 @@ public partial class MainWindow
             column.CellTemplate = definition.Id == "preview" ? (DataTemplate)FindResource("BrowserDetailsPreviewTemplate") : new DataTemplate { VisualTree = cell };
             _detailsColumns.Add(definition.Id, column);
             DependencyPropertyDescriptor.FromProperty(GridViewColumn.WidthProperty, typeof(GridViewColumn))
-                .AddValueChanged(column, (_, _) => SaveDetailsColumns());
+                .AddValueChanged(column, (_, _) => SaveDetailsColumns(definition.Id));
         }
         BrowserDetailsHeaders.Columns = BrowserDetailsColumns;
         ((INotifyCollectionChanged)BrowserDetailsColumns).CollectionChanged += (_, _) => SaveDetailsColumns();
@@ -107,7 +108,33 @@ public partial class MainWindow
         finally { _changingDetailsColumns = false; }
     }
 
-    private void SaveDetailsColumns()
+    private void ApplyBrowserDetailsThumbnailSize()
+    {
+        var geometry = BrowserThumbnailSizing.Details(_browserThumbnailSize);
+        _browserDetailsRowHeight = geometry.RowHeight;
+        Resources["BrowserDetailsRowHeight"] = _browserDetailsRowHeight;
+        Resources["BrowserDetailsPreviewHeight"] = (double)geometry.Height;
+        if (!_detailsColumns.TryGetValue(BrowserDetails.PreviewColumnId, out var column)) return;
+
+        _changingDetailsColumns = true;
+        try
+        {
+            if (_detailsLayout.First(c => c.Id == BrowserDetails.PreviewColumnId).PreviewWidthIsManual != true)
+                column.Width = geometry.Width + 2 * BrowserDetails.PreviewInset;
+        }
+        finally { _changingDetailsColumns = false; }
+        UpdateDetailsWidthResources();
+    }
+
+    private void UpdateDetailsWidthResources()
+    {
+        var nominal = BrowserThumbnailSizing.Details(_browserThumbnailSize).Width;
+        var actual = _detailsColumns[BrowserDetails.PreviewColumnId].Width;
+        Resources["BrowserDetailsPreviewWidth"] = Math.Min(nominal, actual - 2 * BrowserDetails.PreviewInset);
+        Resources["BrowserDetailsWidth"] = BrowserDetailsColumns.Sum(c => c.Width);
+    }
+
+    private void SaveDetailsColumns(string? resizedColumn = null)
     {
         if (_changingDetailsColumns || _detailsColumns.Count != BrowserDetails.Columns.Count) return;
         _changingDetailsColumns = true;
@@ -124,9 +151,16 @@ public partial class MainWindow
         finally { _changingDetailsColumns = false; }
         // Visible slots take the header's current order; hidden columns retain their remembered positions.
         var visible = new Queue<string>(BrowserDetailsColumns.Select(c => (string)((GridViewColumnHeader)c.Header).Tag));
-        _detailsLayout = _detailsLayout.Select(c => c.Visible && visible.Count > 0 ? c with { Id = visible.Dequeue() } : c)
-            .Select(c => c with { Width = _detailsColumns[c.Id].Width }).ToArray();
-        Resources["BrowserDetailsWidth"] = BrowserDetailsColumns.Sum(c => c.Width);
+        var savedById = _detailsLayout.ToDictionary(c => c.Id);
+        _detailsLayout = _detailsLayout.Select(c => c.Visible && visible.Count > 0 ? savedById[visible.Dequeue()] : c)
+            .Select(c =>
+            {
+                if (c.Id != BrowserDetails.PreviewColumnId) return c with { Width = _detailsColumns[c.Id].Width };
+                return resizedColumn == c.Id
+                    ? c with { Width = _detailsColumns[c.Id].Width, PreviewWidthIsManual = true }
+                    : c;
+            }).ToArray();
+        UpdateDetailsWidthResources();
         _workspaceState.SetBrowserDetails(_browserLayoutMode, _detailsLayout);
         ScheduleWorkspaceCapture();
     }

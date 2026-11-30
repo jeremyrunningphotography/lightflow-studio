@@ -219,3 +219,15 @@ approved, inconclusive Catalog-test exception, preserved in its engineering reco
 Acceptance did not itself establish a merge or release. Details/presentation sizing,
 query refinement, fuller metadata indicators and the wider migration remained separate
 work. [H038-Accepted](SOURCES.md#h038-accepted--native-grid-owner-acceptance)
+
+
+### November 30 accepted checkpoint: one Browser size across layouts
+
+**AI-authored continuation.** With Grid and Details established on Mac, #489
+gave both desktops one size preference and a shared Details geometry. A manual
+Preview width could survive a change in thumbnail size without compromising
+uniform thumbnail fitting. The Windows implementation retained its Grid
+dimensions, and the Mac work aligned the slider styling and corrected ambiguous
+selection feedback. Both packaged implementations reached owner acceptance.
+Query refinement and fuller metadata remained separate work.
+[H057](SOURCES.md#h057--unified-browser-thumbnail-sizing)

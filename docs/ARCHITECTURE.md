@@ -1320,7 +1320,19 @@ selected Waiting or Running Job and preserves existing partial-output cleanup.
 
 `GridViewRowPresenter` and `GridViewHeaderRowPresenter` share one column collection. The existing recycling `VirtualizingStackPanel` owns vertical realization, and horizontal offsets synchronize headers with rows. Fixed-width rows are left-aligned so resizing does not center them away from their headers. Only realized rows instantiate cells, and only visible columns participate. Grouping still does linear work over the result set when switching layout; virtualization bounds visual/cell realization, not the in-memory result projection. No per-row Catalog reads, optional-column hydration, alternate thumbnail cache, or new metadata pipeline exists.
 
-The accepted rows are 64 DIPs high with 54-DIP cached Previews. The ten default columns are Preview, Name, Rating, Flag, Capture Date, Media Type, Dimensions, Duration, Frame Rate, and File Size. Modified Date, Color Label, Camera, Lens, Color/LUT, Saved Range, Subclips, and Keywords are optional. Codec is not part of the existing Browser technical projection and is omitted. Markers (#226), raw/provider metadata columns, and arbitrary metadata editing are absent. Inspector retains deep inspection ownership.
+`BrowserThumbnailSizing` in Lightflow.Application owns the six shared semantic
+levels and Details geometry. One workspace preference applies across Grid and
+Details, with Medium as the default. Details boxes progress from 72 × 40 to
+192 × 110, with 10 additional logical units for the row. Automatic Preview
+width is box width plus 14, giving seven units of inset on each side. A manual
+width persists by column identity, caps the centered image box and preserves
+uniform fitting and nominal row height. Windows saves explicit Preview width
+mode so a manual 112 remains distinguishable from the automatic Medium width.
+Windows Details paging uses the current row height. Sizing acts on the existing
+projection, preserving Catalog identity, Preview cache and decoding policy.
+See the [full geometry and acceptance record](qualification/browser-thumbnail-sizing-489-mac-acceptance.md).
+
+The ten default columns are Preview, Name, Rating, Flag, Capture Date, Media Type, Dimensions, Duration, Frame Rate, and File Size. Modified Date, Color Label, Camera, Lens, Color/LUT, Saved Range, Subclips, and Keywords are optional. Codec is not part of the existing Browser technical projection and is omitted. Markers (#226), raw/provider metadata columns, and arbitrary metadata editing are absent. Inspector retains deep inspection ownership.
 
 Sortable headers call `ApplyBrowserQuery` through `BrowserDetails.Sort`; there are no WPF collection-view sort descriptions or table-local comparers. Name, Capture Date, Modified Date, Media Type, File Size, Duration, Rating, Flag, Dimensions, and Frame Rate share the typed `BrowserSortMode` vocabulary with Grid's Sort control. Missing values in the nullable sort modes stay last in both directions; existing Name/Key tie-breaking remains deterministic. Dimensions compare pixel area then width/height; frame rate uses the existing Browser canonicalization. Classification hydration includes Rating/Flag reordering, while technical metadata updates retain the existing coalesced resort timer.
 

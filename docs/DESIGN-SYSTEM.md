@@ -140,7 +140,12 @@ The search box carries its own placeholder ("Search assets…") rather than a se
 
 ## Grid / Details Browser presentation (#227)
 
-The far-left refinement toolbar starts with graphical Grid and Details buttons using the shared dark segmented-control style, selected tint/underline, tooltips, and automation labels. Grid retains Preview/Info/Hybrid tile composition. Details uses 64-DIP rows with 54-DIP cached Previews and the same restrained selection colors. Rows remain left-aligned with the shared column headers while columns resize; generated trailing header space uses the same dark header chrome.
+The far-left refinement toolbar starts with graphical Grid and Details buttons using the shared dark segmented-control style, selected tint/underline, tooltips, and automation labels. Grid retains Preview/Info/Hybrid tile composition. Details uses the same restrained selection colors. The compact status-bar slider
+and glyph step buttons select one of six sizes in either layout. Details rows
+range from 50 to 120 logical units, with centered, uniformly fitted Previews.
+Grid card-mode buttons are unavailable in Details and the previous Grid mode
+returns when switching back. Keep the size control accessible through its
+tooltip and accessible name and omit permanent size text. Rows remain left-aligned with the shared column headers while columns resize; generated trailing header space uses the same dark header chrome.
 
 Details starts with Preview, Name, Rating, Flag, Capture Date, Media Type, Dimensions, Duration, Frame Rate, and File Size. Optional columns are available from the column-header context menu, with a checkmark indicating each currently visible column. Headers support drag reordering, resizing, and sorting where the shared Browser sort model supports the field; ascending/descending indicators reflect that same sort. The configuration survives relaunch through workspace state. No row-density settings page or metadata-card presentation is introduced. Jeremy accepted this presentation hands-on before final regression validation.
 

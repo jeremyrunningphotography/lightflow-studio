@@ -409,3 +409,12 @@ Validation checks original-content preservation, unique source identifiers, loca
 - [Stage provenance, independent Windows qualification and final closeout](../qualification/details-483-closeout-043.md).
   Historical source-specific evidence is retained in 040/041/042 packages; final
   merge and CI provenance belongs in the implementation PR/issue discussion.
+
+
+## H057 — Unified Browser thumbnail sizing
+
+- [#489 scope and integration record](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489).
+- [Mac I03 acceptance](../qualification/browser-thumbnail-sizing-489-mac-acceptance.md), accepted commit
+  `0da6b909456ff87f35fa6f5ffa9a61c823ef3be6`.
+- [Windows I01 acceptance and qualification](../qualification/browser-thumbnail-sizing-489-windows-acceptance.md),
+  accepted commit `5cc4d64ffc2054f8d4b82ac0f4d53395069773a1`.

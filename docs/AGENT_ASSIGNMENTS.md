@@ -17,9 +17,10 @@ this assignment does not maintain that workspace or its records.
 
 | Number | Agent ID | Short description | GitHub references | Assignment status |
 | --- | --- | --- | --- | --- |
-| 056 | LF-MAC-DEV-056 | Unified Browser Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | In Progress; isolated Mac implementation and local owner acceptance |
+| 057 | LF-WIN-DEV-057 | Windows Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | Implementation and qualification complete, owner 26/26 PASS. Delivery Done after normal merge and required CI |
+| 056 | LF-MAC-DEV-056 | Unified Browser Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | Mac contribution complete, owner I03 PASS. Delivery Done after normal merge and required CI |
 | 055 | LF-MAC-RES-055 | Post-1.1 Reconciliation | #489, #480, #509 | Done; owner accepted GREEN reconciliation and Mac baseline 8/8 |
-| 054 | Unresolved | Cancelled Windows investigation | Owner report | Consumed; owner-reported cancelled; exact identity, scope and local artifacts unresolved |
+| 054 | LF-WIN-RES-054 | NAS Copy Stall | DARKMATTER retained report and reflog | Cancelled, permanently consumed |
 | 053 | LF-WIN-REL-053 | Windows 1.1 Release Preparation | #509, #513, v1.1.0 | Published; subsequent owner-reported Browser navigation and Export startup PASS |
 | 052 | LF-WIN-DEV-052 | Export Dialog Defaults | #503, #508 | Done; owner feature acceptance, exact-head and merge CI PASS |
 | 051 | LF-WIN-RES-051 | Jobs Checkpoint and Export Responsiveness | #500, #507 | Done; owner 20/20, exact merge retry PASS |
@@ -28,8 +29,8 @@ this assignment does not maintain that workspace or its records.
 | 048 | LF-WIN-DEV-048 | Export Active In/Out | #497, #502 | Done; owner 8/8, exact-head retry and exact-merge CI PASS |
 | 047 | LF-WIN-DEV-047 | Export Subclips Reliability | #496, #501 | Done; owner 10/10; clean post-merge CI, later failed dispatch retained |
 | 046 | LF-WIN-DEV-046 | Folder Context Safety | #492, #493 | Owner 17/17; exact-head CI and merge verified; exact-merge CI unresolved |
-| 045 | LF-WIN-RES-045 | Windows 1.0.2 Diagnostics | Historical owner report | Diagnostic delivery reported; local artifacts and counts independently unverified |
-| 044 | LF-WIN-MNT-044 | DARKMATTER Workspace Retirement | Historical owner report | Bounded cleanup concluded as reported, with one inaccessible residue |
+| 045 | LF-WIN-RES-045 | Windows 1.0.2 Diagnostics | Historical owner report | Original report and evidence ZIP located. Report records 120 focused passes and eight inconclusive reproductions |
+| 044 | LF-WIN-MNT-044 | DARKMATTER Workspace Retirement | Historical owner report | Bounded cleanup concluded as reported. Inaccessible pairing residue independently confirmed |
 | 043 | LF-WIN-ADM-043 | Details final qualification and closeout | Issue #483, parent #480 | Done; accepted source and qualification preserved; exact-merge CI 42501120791 attempt 2 PASS; see #483 closeout |
 | 042 | LF-WIN-DEV-042 | Windows Details Presentation Parity | [Issue #483](https://github.com/jeremyrunningphotography/lightflow-studio/issues/483), parent #480 | Done through corrected source ce35e036 / c700cb3d and owner Windows 4/4 PASS; full Release 2884/0/2; final integration/CI/merge by 043 |
 | 041 | LF-WIN-TST-041 | Mac Details Windows Qualification | Issue #483, parent #480 | Done; exact b5694012 / 741442a9 independently qualified: full Release 2880/0/2, focused 670, package and Catalog safeguards PASS; later corrections qualified separately |
@@ -1134,12 +1135,14 @@ indexes the original reservation and verified #478 merge.
 - 044. Owner reports 120 of 121 approved workspaces retired, logical storage
   210.094 to 25.846 GiB (184.248 GiB removed). One inaccessible pairing directory
   under issue-272-catalog-backup remained. Protected workspace integrity passed.
-  Permissions, production Catalog and GitHub were untouched as reported. Receipt
-  and residual directory await read-only DARKMATTER verification.
+  Permissions, production Catalog and GitHub were untouched as reported. DARKMATTER
+  read-only verification confirmed the pairing directory and access denial. The
+  original cleanup receipt remains unverified.
 - 045. Owner reports three reproduced findings, eight inconclusive findings,
   eight source explanations and 120 tests. The reported shared failure chain
-  involved Subclip EOF, range validation and NVENC messaging. Local evidence
-  remains independently unverified.
+  involved Subclip EOF, range validation and NVENC messaging. DARKMATTER retained
+  the original diagnostic report and ZIP. The report records 120 focused passes
+  and eight inconclusive reproduction outcomes.
 - 046. Release/1.0 records owner 17/17, qualified head `83c6dab` and normal #493
   merge `8b1a5788cab24c31c59fe7b8d93f56203cc0038c`. No exact-merge Actions or check run
   was returned. Later post-trigger-fix runs are separate and #492 remains in Project Review.
@@ -1164,9 +1167,11 @@ indexes the original reservation and verified #478 merge.
   release-source CI 43923292377 and tag CI 43935825215 passed. The original
   owner stop checkpoint remains in #513. Subsequent owner reports confirm
   Browser navigation and Export dialog startup PASS on official v1.1.0.
+  DARKMATTER retained the original publication report and authorization evidence.
   Independent interactive replay, including transient splash, remains unverified.
-- 054. Permanently consumed by an owner-reported cancelled Windows investigation.
-  Assignment identity, scope and surviving DARKMATTER evidence remain unresolved.
+- 054. LF-WIN-RES-054 — NAS Copy Stall, cancelled and permanently consumed.
+  Retained workspace `LF-WIN-RES-054-NasCopyStall`, report and initial reflog were
+  located. The investigation has no successful completion disposition.
 
 ### 056 reservation
 
@@ -1201,4 +1206,17 @@ The independent DARKMATTER clone is
 `codex/489-unified-browser-thumbnail-sizing`. Live main was
 `46201b4493cb5174afefd209ed4994c3607d5983`. Checked live refs and registries,
 the supplied Mac allocation audit, and DARKMATTER workspace names and refs.
-No competing 057 allocation surfaced. Windows work is in progress.
+No competing 057 allocation surfaced at reservation.
+
+### #489 cross-platform delivery
+
+The [Windows qualification record](qualification/browser-thumbnail-sizing-489-windows-acceptance.md)
+preserves LF-WIN-DEV-057's 26/26 owner acceptance and exact source at
+`5cc4d64ffc2054f8d4b82ac0f4d53395069773a1`. The
+[Mac acceptance record](qualification/browser-thumbnail-sizing-489-mac-acceptance.md)
+preserves LF-MAC-DEV-056's accepted commit
+`0da6b909456ff87f35fa6f5ffa9a61c823ef3be6`. Both contributions are complete.
+The delivery disposition changes to Done upon normal merge of the single #489
+implementation PR and passing required exact-head and post-merge CI. Final
+merge and workflow provenance belong in the PR and issue record. #480 remains
+open for #484 and #485.

@@ -34,9 +34,15 @@ public sealed partial class BrowserPane
         {
             var button=new ToggleButton { Classes={"browser-segment"},Width=36,Height=32,
                 BorderThickness=mode == BrowserLayoutMode.Grid ? new Thickness(0,0,1,0) : new Thickness(0) };
-            button.Content=new Avalonia.Controls.Shapes.Path { Width=16,Height=16,Stretch=Stretch.Uniform,
-                Stroke=new SolidColorBrush(Color.Parse("#AAB2BF")),StrokeThickness=1.5,
-                Data=Geometry.Parse(mode==BrowserLayoutMode.Grid ? "M1,1 L6,1 L6,6 L1,6 Z M10,1 L15,1 L15,6 L10,6 Z M1,10 L6,10 L6,15 L1,15 Z M10,10 L15,10 L15,15 L10,15 Z" : "M1,2 L4,2 M7,2 L15,2 M1,8 L4,8 M7,8 L15,8 M1,14 L4,14 M7,14 L15,14") };
+            var glyph = new Avalonia.Controls.Shapes.Path
+            {
+                Width = 16, Height = 16, Stretch = Stretch.Uniform, IsHitTestVisible = false,
+                Data = Geometry.Parse(mode == BrowserLayoutMode.Grid
+                    ? "M0,0 H6 V6 H0 Z M10,0 H16 V6 H10 Z M0,10 H6 V16 H0 Z M10,10 H16 V16 H10 Z"
+                    : "M0,1 H4 V5 H0 Z M6,2 H16 V4 H6 Z M0,7 H4 V11 H0 Z M6,8 H16 V10 H6 Z M0,13 H4 V17 H0 Z M6,14 H16 V16 H6 Z")
+            };
+            glyph.Bind(Avalonia.Controls.Shapes.Shape.FillProperty, new Avalonia.Data.Binding(nameof(Foreground)) { Source = button });
+            button.Content = glyph;
             AutomationProperties.SetName(button,$"{mode} layout"); AutomationProperties.SetAutomationId(button,$"Browser{mode}LayoutButton");
             ToolTip.SetTip(button,$"{mode} view");button.Click+=(_,_)=>SetPresentation(mode);
             _layoutButtons[mode]=button;group.Children.Add(button);

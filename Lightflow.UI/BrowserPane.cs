@@ -151,7 +151,17 @@ public sealed partial class BrowserPane : UserControl
         for (var i=0; i<controls.Length; i++) { Grid.SetColumn(controls[i],i); controls[i].Margin=new Thickness(1,0); toolbar.Children.Add(controls[i]); }
         foreach (var (button, icon, label) in new[] { (_back,"back","Back"), (_forward,"forward","Forward"), (_up,"up","Up one folder"), (_refresh,"refresh","Refresh current folder"), (_cancel,"cancel","Stop loading"), (_panelToggle,"panel","Toggle Right Panel") })
         { button.Content=BrowserPresentation.Icon(icon); button.Width=32; button.Classes.Add("quiet"); ToolTip.SetTip(button,label); AutomationProperties.SetName(button,label); }
-        _recursive.Content=new StackPanel {Orientation=Orientation.Horizontal,Spacing=6,Children={_scopeIcon,Text("Subfolders","scope")}};
+        _scopeIcon.Width = 15;
+        _scopeIcon.Height = 13;
+        _scopeIcon.VerticalAlignment = VerticalAlignment.Center;
+        var scopeLabel = Text("Subfolders", "scope");
+        scopeLabel.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(scopeLabel, 1);
+        _recursive.Content = new Grid
+        {
+            ColumnDefinitions = new("16,Auto"), ColumnSpacing = 6,
+            VerticalAlignment = VerticalAlignment.Center, Children = { _scopeIcon, scopeLabel }
+        };
         _recursive.Padding=new Thickness(5,4); _recursive.FontSize=12;
         AutomationProperties.SetName(_recursive,"Include Subfolders");
         ToolTip.SetTip(_go,"Open folder path"); AutomationProperties.SetName(_go,"Open folder path");

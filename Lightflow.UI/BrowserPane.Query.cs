@@ -39,8 +39,9 @@ public sealed partial class BrowserPane
         _queryToolbar = new WrapPanel();
         _queryChips.Margin = new Thickness(5,3,0,0);
         _search.Classes.Add("browser-search");
-        var magnifier = QueryGlyph("M9.5,9.5 L14,14 M10.5,6 A4.5,4.5 0 1 1 1.5,6 A4.5,4.5 0 1 1 10.5,6");
-        magnifier.Margin = new Thickness(9,0,0,0);
+        var magnifier = QueryGlyph("M8,8 L11,11 M9.5,5.25 A4.25,4.25 0 1 1 1,5.25 A4.25,4.25 0 1 1 9.5,5.25", 12);
+        magnifier.Margin = new Thickness(10,0,0,0);
+        magnifier.Classes.Add("browser-search-magnifier");
         magnifier.HorizontalAlignment = HorizontalAlignment.Left;
         var search = new Grid { Width = 188, Children = { _search, magnifier } };
         AutomationProperties.SetName(_search, "Search media");
@@ -124,10 +125,15 @@ public sealed partial class BrowserPane
         };
         _queryDirection.Click += (_, _) => _model.SetQuery(_model.Query with { SortDescending = !_model.Query.SortDescending });
         var sortLabel = Text("Sort", "muted");
-        sortLabel.Margin = new Thickness(10,0,4,0);
+        sortLabel.Margin = new Thickness(10,0,6,0);
         sortLabel.VerticalAlignment = VerticalAlignment.Center;
-        Add(QueryChrome(new StackPanel { Orientation = Orientation.Horizontal,
-            Children = { sortLabel, _querySort, _queryDirection } }), 0);
+        sortLabel.FontSize = 11;
+        var sort = new Grid { ColumnDefinitions = new("Auto,Auto,32"), Children = { sortLabel } };
+        Grid.SetColumn(_querySort, 1);
+        Grid.SetColumn(_queryDirection, 2);
+        sort.Children.Add(_querySort);
+        sort.Children.Add(_queryDirection);
+        Add(QueryChrome(sort), 0);
         _queryLock.Click += (_, _) => { _model.SetQueryLock(_queryLock.IsChecked == true); UpdateQueryLock(); };
         var band = new Grid { ColumnDefinitions = new("*,Auto") };
         band.Children.Add(_queryToolbar);

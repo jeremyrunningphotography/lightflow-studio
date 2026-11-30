@@ -37,6 +37,80 @@
       <Style Selector="^:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
     </ControlTheme>
+    <ControlTheme x:Key="LightflowBrowserSizeTrackHitTheme" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><ControlTemplate><Border Background="Transparent"/></ControlTemplate></Setter>
+    </ControlTheme>
+    <ControlTheme x:Key="LightflowBrowserSizeThumbTheme" TargetType="Thumb">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Foreground" Value="{DynamicResource LightflowMuted}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent">
+            <Ellipse Name="Knob" Width="11" Height="11" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Fill="{TemplateBinding Foreground}" Stroke="{DynamicResource LightflowCanvas}" StrokeThickness="1.5"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/></Style>
+      <Style Selector="^:pressed"><Setter Property="Foreground" Value="{DynamicResource LightflowFocus}"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="LightflowBrowserSizeSliderTheme" TargetType="Slider">
+      <Setter Property="Width" Value="64"/><Setter Property="Height" Value="20"/>
+      <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border Name="SizeTrack" Height="3" CornerRadius="1.5" VerticalAlignment="Center"
+                    Background="{DynamicResource LightflowDivider}" IsHitTestVisible="False"/>
+            <!-- An 11-point thumb travels 53 points across the 64-point track. Dot centers span 5.5 to 58.5. -->
+            <Canvas Name="SizeNotches" Height="3" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.65">
+              <Canvas.Styles>
+                <Style Selector="Ellipse">
+                  <Setter Property="Width" Value="3"/><Setter Property="Height" Value="3"/>
+                  <Setter Property="Fill" Value="{DynamicResource LightflowMuted}"/>
+                </Style>
+              </Canvas.Styles>
+              <Ellipse Canvas.Left="4"/><Ellipse Canvas.Left="14.6"/><Ellipse Canvas.Left="25.2"/>
+              <Ellipse Canvas.Left="35.8"/><Ellipse Canvas.Left="46.4"/><Ellipse Canvas.Left="57"/>
+            </Canvas>
+            <Track Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}"
+                   Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}">
+              <Track.DecreaseButton>
+                <RepeatButton Name="PART_DecreaseButton" Theme="{StaticResource LightflowBrowserSizeTrackHitTheme}"/>
+              </Track.DecreaseButton>
+              <Track.IncreaseButton>
+                <RepeatButton Name="PART_IncreaseButton" Theme="{StaticResource LightflowBrowserSizeTrackHitTheme}"/>
+              </Track.IncreaseButton>
+              <Thumb Width="11" Height="20" Theme="{StaticResource LightflowBrowserSizeThumbTheme}"/>
+            </Track>
+            <Border Name="SizeFocus" IsHitTestVisible="False" BorderThickness="1" CornerRadius="4"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:focus-visible /template/ Border#SizeFocus"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="LightflowBrowserSizeStepTheme" TargetType="Button">
+      <Setter Property="Height" Value="24"/><Setter Property="Padding" Value="3"/>
+      <Setter Property="Foreground" Value="{DynamicResource LightflowMuted}"/>
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="FocusAdorner" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/></Style>
+      <Style Selector="^:pressed"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+      <Style Selector="^:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/><Setter Property="Cursor" Value="Arrow"/></Style>
+    </ControlTheme>
     <ControlTheme x:Key="LightflowButtonTheme" TargetType="Button">
       <Setter Property="Background" Value="{DynamicResource LightflowRaised}"/>
       <Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
@@ -109,6 +183,8 @@
   <Style Selector="Button.lf-grid-card:focus-visible /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="2"/></Style>
   <Style Selector="Button.lf-grid-card.selected:pointerover /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
   <Style Selector="Button.lf-grid-card:not(.selected):focus-visible /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowMuted}"/></Style>
+  <Style Selector="Slider.lf-browser-size"><Setter Property="Theme" Value="{StaticResource LightflowBrowserSizeSliderTheme}"/></Style>
+  <Style Selector="Button.lf-browser-size-step"><Setter Property="Theme" Value="{StaticResource LightflowBrowserSizeStepTheme}"/></Style>
   <Style Selector="ToggleButton.lf-grid-mode"><Setter Property="Theme" Value="{StaticResource LightflowGridModeTheme}"/></Style>
   <Style Selector="ProgressBar.lf-progress"><Setter Property="Foreground" Value="{DynamicResource LightflowAccent}"/></Style>
   <Style Selector="GridSplitter.lf-splitter"><Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/></Style>

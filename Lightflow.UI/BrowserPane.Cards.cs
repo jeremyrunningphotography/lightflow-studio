@@ -129,13 +129,13 @@ public sealed partial class BrowserPane
             Spacing = 4, Margin = new Thickness(10, 0, 0, 0)
         };
         var separator = new Border { Width = 1, Height = 16, Classes = { "lf-divider" } };
-        _smallerThumbnails = SizeStep("−", "Decrease thumbnail size", -1);
-        _largerThumbnails = SizeStep("+", "Increase thumbnail size", 1);
+        _smallerThumbnails = SizeStep(9, "Decrease thumbnail size", -1);
+        _largerThumbnails = SizeStep(15, "Increase thumbnail size", 1);
         _sizeSlider = new Slider
         {
             Minimum = 0, Maximum = BrowserThumbnailSizing.Levels.Count - 1,
             TickFrequency = 1, SmallChange = 1, LargeChange = 1, IsSnapToTickEnabled = true,
-            Width = 64, VerticalAlignment = VerticalAlignment.Center
+            Classes = { "lf-browser-size" }
         };
         AutomationProperties.SetName(_sizeSlider, "Browser thumbnail size");
         AutomationProperties.SetAutomationId(_sizeSlider, "BrowserThumbnailSizeSlider");
@@ -148,12 +148,16 @@ public sealed partial class BrowserPane
         return controls;
     }
 
-    private Button SizeStep(string glyph, string label, int delta)
+    private Button SizeStep(double glyphSize, string label, int delta)
     {
-        var button = Action(glyph);
-        button.Width = 24;
-        button.Height = 24;
-        button.Padding = new Thickness(0);
+        var button = new Button { Classes = { "lf-browser-size-step" } };
+        var glyph = new Avalonia.Controls.Shapes.Path
+        {
+            Width = glyphSize, Height = glyphSize, Stretch = Stretch.Uniform, IsHitTestVisible = false,
+            Data = Geometry.Parse("M0,0 H6 V6 H0 Z M10,0 H16 V6 H10 Z M0,10 H6 V16 H0 Z M10,10 H16 V16 H10 Z")
+        };
+        glyph.Bind(Avalonia.Controls.Shapes.Shape.FillProperty, new Avalonia.Data.Binding(nameof(Foreground)) { Source = button });
+        button.Content = glyph;
         AutomationProperties.SetName(button, label);
         ToolTip.SetTip(button, label);
         button.Click += (_, _) => SetThumbnailSize(BrowserThumbnailSizing.Clamp((int)_thumbnailSize + delta));

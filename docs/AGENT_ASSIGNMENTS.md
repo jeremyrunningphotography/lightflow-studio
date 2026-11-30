@@ -1185,3 +1185,8 @@ I01 (`ca53eeaf2553f65eae09feba3f45fd2234f58870`) received 17/17 Mac owner
 hands-on passes. The owner approved the six sizing levels and requested an I02
 visual pass covering the compact size controls, Details thumbnail spacing and
 the redundant toolbar folder name. Final Mac visual acceptance is pending.
+
+
+I02 (`5a1516470691c7f122a4bd5deeb7ad78248d9d0a`) received 14/15 Mac owner
+hands-on passes. The outstanding sizing-control appearance and interaction
+are the sole I03 scope. Final Mac visual acceptance remains pending.

@@ -107,6 +107,54 @@ public sealed partial class BrowserTests
         window.Close(); model.Suspend();
     }
 
+    [AvaloniaFact]
+    public async Task GridChromeStaysStableThroughHoverAndMouseDownInEveryMode()
+    {
+        var service = new FakeBrowser();
+        var model = new BrowserViewModel(service);
+        await model.OpenAsync(service.CatalogId);
+        var loading = model.NavigateAsync(model.Roots[0]);
+        var asset = Asset(service.RootId, "thumbnail.jpg");
+        service.Folders[""].SetResult(new(service.RootId, "", false, MediaFolderEnumerationStatus.Succeeded, [], [asset]));
+        await loading;
+        service.Source.SetResult(true);
+        var pane = new BrowserPane(model);
+        var window = new Window { Content = pane, Width = 1440, Height = 800 };
+        LightflowTheme.Apply(window);
+        window.Show();
+        try
+        {
+            foreach (var mode in Enum.GetValues<BrowserCardMode>())
+            {
+                await model.SelectAsync(null);
+                pane.SetCardMode(mode);
+                window.UpdateLayout();
+                var card = pane.GetVisualDescendants().OfType<BrowserGridCard>().Single();
+                var chrome = card.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Chrome");
+                var row = card.GetVisualAncestors().OfType<ListBoxItem>().First();
+                var rowPresenter = row.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
+                    .First(presenter => presenter.Name == "PART_ContentPresenter");
+                var point = card.TranslatePoint(new Point(30, 30), window)!.Value;
+                var before = chrome.Background;
+                var border = chrome.BorderBrush;
+                window.MouseMove(point);
+                Assert.Equal(before, chrome.Background);
+                Assert.Equal(border, chrome.BorderBrush);
+                window.MouseDown(point, MouseButton.Left);
+                Assert.Empty(model.SelectedAssetKeys);
+                Assert.Equal(before, chrome.Background);
+                Assert.Equal(border, chrome.BorderBrush);
+                Assert.True(rowPresenter.Background is null or Avalonia.Media.ISolidColorBrush { Color.A: 0 });
+                window.MouseUp(point, MouseButton.Left);
+                Assert.True(model.IsAssetSelected(asset.AssetId));
+                Assert.NotEqual(before, chrome.Background);
+                await model.SelectAsync(null);
+                Assert.Equal(before?.ToString(), chrome.Background?.ToString());
+            }
+        }
+        finally { window.Close(); model.Suspend(); }
+    }
+
     [Theory]
     [InlineData(3, 12, 5, Key.Down, 8)] [InlineData(8, 12, 5, Key.Down, 11)]
     [InlineData(0, 12, 5, Key.Left, 0)] [InlineData(11, 12, 5, Key.Right, 11)]

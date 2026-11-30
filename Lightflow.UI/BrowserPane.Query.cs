@@ -79,7 +79,7 @@ public sealed partial class BrowserPane
         _filterButton.Height = 34;
         _filterButton.Classes.Add("browser-filter-trigger");
         _filterButton.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6,
-            Children = { Text("Filter"), QueryChevron(false, 8) } };
+            Children = { new TextBlock { Text = "Filter", VerticalAlignment = VerticalAlignment.Center }, QueryChevron(false, 8) } };
         AutomationProperties.SetName(_filterButton, "Filter");
         var scroll = new ScrollViewer { Content = _filterContent,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -116,7 +116,7 @@ public sealed partial class BrowserPane
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Add(_filterButton, 10);
-        _querySort.ItemsSource = SortChoices.Select(choice => choice.Label).ToArray();
+        _querySort.ItemsSource = SortChoices.Select(choice => BrowserDropdownItem(choice.Label)).ToArray();
         AutomationProperties.SetName(_querySort, "Sort by");
         _querySort.SelectionChanged += (_, _) =>
         {
@@ -169,6 +169,9 @@ public sealed partial class BrowserPane
             types.Children.Add(toggle);
         }
     }
+
+    private static ComboBoxItem BrowserDropdownItem(string label) =>
+        new() { Content = label, Classes = { "browser-dropdown-item" } };
 
     private static Border QueryChrome(Control child) =>
         new() { Height = 34, ClipToBounds = true, Classes = { "browser-query-chrome" }, Child = child };
@@ -268,7 +271,7 @@ public sealed partial class BrowserPane
         if (durations.Length > 0)
         {
             Section("Duration");
-            var values = new ComboBox { ItemsSource = durations.Select(item => item.Label).ToArray(), SelectedIndex = 0, Width = 218,
+            var values = new ComboBox { ItemsSource = durations.Select(item => BrowserDropdownItem(item.Label)).ToArray(), SelectedIndex = 0, Width = 218,
                 Classes = { "browser-filter-picker" } };
             AutomationProperties.SetName(values, "Minimum duration");
             var add = LightflowTheme.Button("Add");
@@ -305,7 +308,7 @@ public sealed partial class BrowserPane
         Section("Rating");
         var operators = Enum.GetValues<BrowserNumberComparison>();
         var active = _model.Query.Filters.LastOrDefault(filter => filter.Field == BrowserFilterField.Rating);
-        var comparison = new ComboBox { ItemsSource = operators.Select(BrowserFilterPredicate.ComparisonSymbol).ToArray(),
+        var comparison = new ComboBox { ItemsSource = operators.Select(value => BrowserDropdownItem(BrowserFilterPredicate.ComparisonSymbol(value))).ToArray(),
             SelectedIndex = Array.IndexOf(operators, active?.Comparison ?? BrowserNumberComparison.GreaterThanOrEqual),
             Classes = { "browser-filter-picker" } };
         AutomationProperties.SetName(comparison, "Rating comparison");

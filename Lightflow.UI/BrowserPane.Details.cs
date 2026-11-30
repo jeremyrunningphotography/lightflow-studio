@@ -101,6 +101,7 @@ public sealed partial class BrowserPane
         var top=AssetScroll is { } old ? (int)(old.Offset.Y/PresentationRowHeight)*PresentationColumns : 0;
         var anchor=_model.Assets.ElementAtOrDefault(top)?.AssetId;
         _presentation=mode;
+        LightflowTheme.State(_assets, "browser-grid-rows", mode == BrowserLayoutMode.Grid);
         _headerScroll.IsVisible=mode==BrowserLayoutMode.Details;
         _assets.Padding=mode==BrowserLayoutMode.Details ? new Thickness(0) : new Thickness(7);
         ScrollViewer.SetHorizontalScrollBarVisibility(_assets,mode==BrowserLayoutMode.Details ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);

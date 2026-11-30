@@ -176,6 +176,24 @@
       <Style Selector="^:focus-visible /template/ Border#Box"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
     </ControlTheme>
+    <ControlTheme x:Key="BrowserGridCardTheme" TargetType="Button">
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"/>
+        </Border>
+      </ControlTemplate></Setter>
+    </ControlTheme>
+    <!-- Grid cards own selection and input feedback. The virtual row has no interactive chrome. -->
+    <ControlTheme x:Key="BrowserGridRowTheme" TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template"><ControlTemplate>
+        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+            ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="Stretch"/>
+      </ControlTemplate></Setter>
+    </ControlTheme>
   </Styles.Resources>
   <Style Selector="Window.lightflow">
     <Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
@@ -210,16 +228,15 @@
   <Style Selector="TextBox.lf-input:focus /template/ Border#PART_BorderElement"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
   <Style Selector="ListBox.lf-assets"><Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/><Setter Property="BorderThickness" Value="0"/></Style>
   <Style Selector="ListBox.lf-assets ListBoxItem"><Setter Property="Padding" Value="4,0"/><Setter Property="MinHeight" Value="30"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
-  <Style Selector="ListBox.lf-assets ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/></Style>
-  <Style Selector="ListBox.lf-assets ListBoxItem:selected"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="1"/></Style>
-  <Style Selector="ListBox.lf-assets ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
-  <Style Selector="ListBox.lf-assets ListBoxItem:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="2"/></Style>
+  <Style Selector="ListBox.lf-assets:not(.browser-grid-rows) ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/></Style>
+  <Style Selector="ListBox.lf-assets:not(.browser-grid-rows) ListBoxItem:selected"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="1"/></Style>
+  <Style Selector="ListBox.lf-assets:not(.browser-grid-rows) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+  <Style Selector="ListBox.lf-assets:not(.browser-grid-rows) ListBoxItem:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="2"/></Style>
   <Style Selector="ListBox.lf-card-rows ListBoxItem"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FocusAdorner" Value="{x:Null}"/></Style>
   <Style Selector="ListBox.lf-card-rows ListBoxItem /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
-  <Style Selector="Button.lf-grid-card"><Setter Property="FocusAdorner" Value="{x:Null}"/><Setter Property="Template"><ControlTemplate><Border Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"><ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top"/></Border></ControlTemplate></Setter></Style>
-  <Style Selector="Button.lf-grid-card:not(.selected):pointerover /template/ Border#Chrome"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/></Style>
-  <Style Selector="Button.lf-grid-card:focus-visible /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="BorderThickness" Value="2"/></Style>
-  <Style Selector="Button.lf-grid-card.selected:pointerover /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+  <Style Selector="Button.lf-grid-card"><Setter Property="Theme" Value="{StaticResource BrowserGridCardTheme}"/></Style>
+  <Style Selector="ListBox.browser-grid-rows ListBoxItem"><Setter Property="Theme" Value="{StaticResource BrowserGridRowTheme}"/></Style>
+  <Style Selector="Button.lf-grid-card:focus-visible /template/ Border#Chrome"><Setter Property="BorderThickness" Value="2"/></Style>
   <Style Selector="Button.lf-grid-card:not(.selected):focus-visible /template/ Border#Chrome"><Setter Property="BorderBrush" Value="{DynamicResource LightflowMuted}"/></Style>
   <Style Selector="Slider.lf-browser-size"><Setter Property="Theme" Value="{StaticResource LightflowBrowserSizeSliderTheme}"/></Style>
   <Style Selector="Button.lf-browser-size-step"><Setter Property="Theme" Value="{StaticResource LightflowBrowserSizeStepTheme}"/></Style>
@@ -278,6 +295,29 @@
     <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
   </Style>
   <Style Selector="TextBox.browser-search /template/ Border#PART_BorderElement"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/></Style>
+  <!-- Keep explicit one-line boxes centered. Platform font ascent/descent stays with the text formatter. -->
+  <Style Selector="Border.browser-band TextBox, Border.browser-filter-popup TextBox">
+    <Setter Property="LineHeight" Value="16"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Border.browser-band TextBlock, Border.browser-filter-popup TextBlock">
+    <Setter Property="LineHeight" Value="16"/>
+  </Style>
+  <Style Selector="Border.browser-band Button /template/ ContentPresenter, Border.browser-band ToggleButton /template/ ContentPresenter, Border.browser-filter-popup Button /template/ ContentPresenter, Border.browser-filter-popup ToggleButton /template/ ContentPresenter">
+    <Setter Property="LineHeight" Value="16"/>
+  </Style>
+  <Style Selector="ComboBox.browser-sort-field /template/ Popup#PART_Popup, ComboBox.browser-filter-picker /template/ Popup#PART_Popup">
+    <Setter Property="ShouldUseOverlayLayer" Value="True"/>
+  </Style>
+  <Style Selector="ComboBox.browser-sort-field /template/ ContentPresenter, ComboBox.browser-filter-picker /template/ ContentPresenter">
+    <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="LineHeight" Value="16"/>
+  </Style>
+  <Style Selector="ComboBoxItem.browser-dropdown-item">
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="ComboBoxItem.browser-dropdown-item /template/ ContentPresenter">
+    <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="LineHeight" Value="16"/>
+  </Style>
   <Style Selector="Border.browser-query-chrome:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
   <Style Selector="Button.browser-filter-trigger"><Setter Property="Background" Value="{DynamicResource LightflowSurface}"/></Style>
   <Style Selector="Button.browser-filter-trigger.open"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>

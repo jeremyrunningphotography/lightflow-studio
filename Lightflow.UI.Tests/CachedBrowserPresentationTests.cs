@@ -26,7 +26,7 @@ public sealed partial class BrowserTests
         await model.SelectAsync(changed.AssetId);service.Source.SetResult(true);service.Cached.Clear();service.Cached[changed.AssetId]=new(changed.AssetId,null,"Loading");
         var replacement=changed with{Fingerprint=new(1,"new source"),LastWriteUtcTicks=changed.LastWriteUtcTicks+1};
         service.Folders[""].SetResult(new(service.RootId,"",false,MediaFolderEnumerationStatus.Succeeded,[],[replacement,added]));await navigation;
-        Assert.Equal(new[]{replacement,added},model.Assets);Assert.Equal(changed.AssetId,model.SelectedAssetId);Assert.DoesNotContain(removed.AssetId,model.Thumbnails.Keys);Assert.Null(model.Thumbnails[changed.AssetId].Path);Assert.False(model.IsProvisional);
+        Assert.Equal(new[]{added,replacement},model.Assets);Assert.Equal(changed.AssetId,model.SelectedAssetId);Assert.DoesNotContain(removed.AssetId,model.Thumbnails.Keys);Assert.Null(model.Thumbnails[changed.AssetId].Path);Assert.False(model.IsProvisional);
     }
     [AvaloniaFact]
     public async Task LateCachedReadAndReconciliationCannotOverwriteNewNavigation()

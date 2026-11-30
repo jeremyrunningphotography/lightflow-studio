@@ -3,7 +3,7 @@ using System.Globalization;
 namespace LightflowStudio;
 
 /// <summary>Structured authoring metadata and conversion into existing predicates, never evaluation.</summary>
-internal sealed record BrowserStructuredFilterInput(string[] Components, string Operator, string AlternativesOperator,
+public sealed record BrowserStructuredFilterInput(string[] Components, string Operator, string AlternativesOperator,
     string Separator, string Unit, string Help, Func<string[], BrowserFilterPredicate> Parse, Func<BrowserFilterPredicate, string[]> Format)
 {
     public static BrowserStructuredFilterInput Resolution { get; } = new(["Width", "Height"], "is", "is any of", "×", "px",
@@ -27,7 +27,7 @@ internal sealed record BrowserStructuredFilterInput(string[] Components, string 
         var predicate = BrowserFilterPredicate.ForFrameRate(PositiveNumber(text));
         return predicate.NumberValue > 0 ? predicate : throw new FormatException("Enter a frame rate of at least 0.001 fps.");
     }
-    internal static double ParseDuration(string text)
+    public static double ParseDuration(string text)
     {
         var parts = text.Trim().Split(':');
         if (parts.Length is < 1 or > 3) throw new FormatException(Duration.Help);

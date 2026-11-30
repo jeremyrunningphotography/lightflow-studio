@@ -132,7 +132,14 @@ public sealed partial class BrowserPane : UserControl
         _thumbnailSize=saved.ThumbnailSize;
         _columnState.SetSize(_thumbnailSize);
         model.RestoreLocation=saved.LastLocation;
-        model.LocationRemembered+=bookmark=> { _preferred=_preferred with { LastLocation=bookmark }; LayoutChanged?.Invoke(_preferred); };
+        model.RestoreQuery=saved.QueryContinuation;
+        model.QueryRecovery=saved.QueryRecovery;
+        model.QueryRemembered+=query=> { _preferred=_preferred with { QueryContinuation=query, QueryRecovery=null, LastLocation=query.Location }; LayoutChanged?.Invoke(_preferred); };
+        model.LocationRemembered+=bookmark=>
+        {
+            if (_preferred.LastLocation == bookmark) return;
+            _preferred=_preferred with { LastLocation=bookmark }; LayoutChanged?.Invoke(_preferred);
+        };
         var layout=_layout=new Grid { ColumnDefinitions=new("280,8,*,0,0") };
         var side=new StackPanel { Spacing=6, Children={Text("Locations","panel-heading"), _roots} };
         _sideScroll=new ScrollViewer { Content=side, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
@@ -154,7 +161,7 @@ public sealed partial class BrowserPane : UserControl
         scope.Children.Add(CreateLayoutControls());
         Grid.SetColumn(_recursive,2); scope.Children.Add(_recursive);
 
-        var toolbarContent=new StackPanel { Children={toolbar,scope} };
+        var toolbarContent=new StackPanel { Children={toolbar,scope,CreateQueryToolbar()} };
         var toolbarPanel=Panel(toolbarContent);toolbarPanel.Classes.Add("toolbar");center.Children.Add(toolbarPanel);
         var media=CreateCardGrid();
         var mediaPanel=Panel(media,false); Grid.SetRow(mediaPanel,2); center.Children.Add(mediaPanel); Grid.SetColumn(center,2);layout.Children.Add(center);
@@ -322,7 +329,12 @@ public sealed partial class BrowserPane : UserControl
         LightflowTheme.State(_recursive,"active",_model.Recursive);
         AutomationProperties.SetHelpText(_recursive,_model.Recursive ? "Include Subfolders on" : "Include Subfolders off");
         _progress.IsVisible=_model.IsLoading;
-        _count.Text=$"{_model.Assets.Count:N0} {(_model.Assets.Count==1 ? "item" : "items")}"+(_model.SelectedAssetKeys.Count == 0 ? "" : $" · {_model.SelectedAssetKeys.Count:N0} selected");
+        UpdateQueryControls();
+        var visibleCount = _model.Assets.Count;
+        var count = visibleCount == _model.TotalAssets
+            ? $"{visibleCount:N0} {(visibleCount == 1 ? "item" : "items")}"
+            : $"{visibleCount:N0} of {_model.TotalAssets:N0} items";
+        _count.Text=count+(_model.SelectedAssetKeys.Count == 0 ? "" : $" · {_model.SelectedAssetKeys.Count:N0} selected");
         var currentPath=_model.Location?.AbsolutePath ?? "";
         // Focus is not evidence of an edit. Only navigation replaces an uncommitted draft;
         // selection/progress publications must leave intentional text alone.
@@ -416,7 +428,9 @@ public sealed partial class BrowserPane : UserControl
     {
         if(e.Handled)return;
         var primary=OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
-        if(e.KeyModifiers==primary && e.Key==Key.I)
+        if(e.KeyModifiers==primary && e.Key==Key.F && _queryToolbar?.IsEnabled==true)
+        { e.Handled=true; _search.Focus(NavigationMethod.Tab); _search.SelectAll(); }
+        else if(e.KeyModifiers==primary && e.Key==Key.I)
         { e.Handled=true; ToggleRightPanel(); }
         else if(e.KeyModifiers==primary && e.Key==Key.L)
         { e.Handled=true; FocusAddress(); }
@@ -424,9 +438,9 @@ public sealed partial class BrowserPane : UserControl
                 (e.KeyModifiers==KeyModifiers.None && e.Key==Key.F5))
         { e.Handled=true; await NavigateFromToolbarAsync(_model.RefreshAsync); }
         // Option-arrow belongs to the native text editor (word movement), not history.
-        else if(!_address.IsKeyboardFocusWithin && e.KeyModifiers==KeyModifiers.Alt && e.Key==Key.Left)
+        else if(!_address.IsKeyboardFocusWithin && !_search.IsKeyboardFocusWithin && e.KeyModifiers==KeyModifiers.Alt && e.Key==Key.Left)
         { e.Handled=true; await NavigateFromToolbarAsync(_model.BackAsync); }
-        else if(!_address.IsKeyboardFocusWithin && e.KeyModifiers==KeyModifiers.Alt && e.Key==Key.Right)
+        else if(!_address.IsKeyboardFocusWithin && !_search.IsKeyboardFocusWithin && e.KeyModifiers==KeyModifiers.Alt && e.Key==Key.Right)
         { e.Handled=true; await NavigateFromToolbarAsync(_model.ForwardAsync); }
     }
     internal void FocusAddress() { _address.Focus(NavigationMethod.Tab); _address.SelectAll(); }

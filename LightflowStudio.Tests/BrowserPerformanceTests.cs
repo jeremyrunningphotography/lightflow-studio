@@ -137,7 +137,7 @@ public sealed class BrowserPerformanceTests(ITestOutputHelper output)
                             var path = MediaPathSemantics.ResolveContained(storage.Locations.PreviewsDirectory, record.ThumbnailRelativePath);
                             if (File.Exists(path)) model.ApplyThumbnail(record.AssetId, path);
                         }
-                        model.ApplyMetadata(record.AssetId, BrowserQueryEngine.ExtractMetadata(record.MetadataJson));
+                        model.ApplyMetadata(record.AssetId, WindowsBrowserQuery.ExtractMetadata(record.MetadataJson));
                     }
                     hydrationMs = watch.Elapsed.TotalMilliseconds;
                     watch.Restart();

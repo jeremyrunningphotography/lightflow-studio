@@ -29,7 +29,8 @@ public sealed partial class BrowserViewModel
         var prior = _thumbnailDemand;
         var demand = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token); _thumbnailDemand = demand;
         var token = demand.Token; var generation = ++_thumbnailGeneration; var scope = _generation; var epoch = _epoch;
-        bool Current() => generation == _thumbnailGeneration && scope == _generation && epoch == _epoch && !token.IsCancellationRequested;
+        var visibleRevision = VisibleOrderRevision;
+        bool Current() => generation == _thumbnailGeneration && scope == _generation && epoch == _epoch && visibleRevision == VisibleOrderRevision && !token.IsCancellationRequested;
         foreach (var id in _thumbnails.Keys.Except(ids).ToArray()) _thumbnails.Remove(id);
         foreach (var id in ids) if (!_thumbnails.ContainsKey(id)) _thumbnails[id] = new(id, null, "Loading");
         OnThumbnailChanged();
@@ -87,7 +88,12 @@ public sealed partial class BrowserViewModel
                     if (Current()) foreach (var result in batch.Results)
                             if (result.Outcome == DerivedWorkItemOutcome.SkippedUnavailable && _thumbnails.TryGetValue(result.AssetId, out var current))
                                 _thumbnails[result.AssetId] = current with { State = "Unavailable", Diagnostic = result.Diagnostic };
-                    if (Current()) OnThumbnailChanged();
+                    if (Current())
+                    {
+                        OnThumbnailChanged();
+                        if (batch.Results.Any(result => result.Metadata == DerivedWorkComponentOutcome.Succeeded))
+                            _ = ReadQueryIndexAsync(scope, _navigation?.Token ?? _lifetime.Token);
+                    }
                 }
                 finally { batch.ProgressChanged -= handler; }
             }

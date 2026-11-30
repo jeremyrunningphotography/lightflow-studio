@@ -2406,12 +2406,12 @@ public partial class MainWindow : Window
     private void RefreshBrowserAdvancedFilterOptions()
     {
         var tiles = _browserGrid.AdvancedFilterContextTiles;
-        var cameraOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Camera, tiles));
+        var cameraOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.Camera, tiles));
         BrowserCameraFilterOptions.ItemsSource = cameraOptions;
         PresentDescriptiveFacet(BrowserCameraFilterGroup, BrowserCameraFilterOptions, BrowserCameraFilterInformation,
             cameraOptions, "Camera", tiles.Count(tile => tile.CameraDisplayName is not null), tiles.Count);
 
-        var lensOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Lens, tiles));
+        var lensOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.Lens, tiles));
         BrowserLensFilterOptions.ItemsSource = lensOptions;
         PresentDescriptiveFacet(BrowserLensFilterGroup, BrowserLensFilterOptions, BrowserLensFilterInformation,
             lensOptions, "Lens", tiles.Count(tile => tile.LensModel is not null), tiles.Count);
@@ -2419,22 +2419,22 @@ public partial class MainWindow : Window
         BrowserCaptureDateFilterGroup.Visibility = tiles.Any(tile => tile.MetadataApplied && tile.CaptureDate is not null)
             ? Visibility.Visible : Visibility.Collapsed;
 
-        var durationOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Duration, tiles));
+        var durationOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.Duration, tiles));
         BrowserDurationFilterCombo.ItemsSource = durationOptions;
         BrowserDurationFilterCombo.SelectedIndex = durationOptions.Count > 0 ? 0 : -1;
         BrowserDurationFilterGroup.Visibility = durationOptions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var resolutionOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Resolution, tiles));
+        var resolutionOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.Resolution, tiles));
         BrowserResolutionFilterOptions.ItemsSource = resolutionOptions;
         PresentDescriptiveFacet(BrowserResolutionFilterGroup, BrowserResolutionFilterOptions, BrowserResolutionFilterInformation,
             resolutionOptions, "Resolution", tiles.Count(tile => tile.PixelWidth is > 0 && tile.PixelHeight is > 0), tiles.Count);
 
-        var frameRateOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.FrameRate, tiles));
+        var frameRateOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.FrameRate, tiles));
         BrowserFrameRateFilterOptions.ItemsSource = frameRateOptions;
         PresentDescriptiveFacet(BrowserFrameRateFilterGroup, BrowserFrameRateFilterOptions, BrowserFrameRateFilterInformation,
             frameRateOptions, "Frame rate", tiles.Count(tile => tile.FrameRate is > 0), tiles.Count);
 
-        var bitDepthOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.BitDepth, tiles));
+        var bitDepthOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.BitDepth, tiles));
         BrowserBitDepthFilterOptions.ItemsSource = bitDepthOptions;
         PresentDescriptiveFacet(BrowserBitDepthFilterGroup, BrowserBitDepthFilterOptions, BrowserBitDepthFilterInformation,
             bitDepthOptions, "Bit depth", tiles.Count(tile => tile.BitDepth is > 0), tiles.Count);
@@ -2461,9 +2461,9 @@ public partial class MainWindow : Window
         }
         else _browserRatingThreshold = null;
         SyncBrowserRatingFilterEditor();
-        BrowserFlagFilterOptions.ItemsSource = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Flag, tiles));
-        BrowserColorLabelFilterOptions.ItemsSource = Options(BrowserFilterDescriptors.Values(BrowserFilterField.ColorLabel, tiles));
-        var keywordOptions = Options(BrowserFilterDescriptors.Values(BrowserFilterField.Keyword, hydratedStateTiles));
+        BrowserFlagFilterOptions.ItemsSource = Options(WindowsBrowserQuery.Values(BrowserFilterField.Flag, tiles));
+        BrowserColorLabelFilterOptions.ItemsSource = Options(WindowsBrowserQuery.Values(BrowserFilterField.ColorLabel, tiles));
+        var keywordOptions = Options(WindowsBrowserQuery.Values(BrowserFilterField.Keyword, hydratedStateTiles));
         BrowserKeywordFilterOptions.ItemsSource = keywordOptions;
         BrowserKeywordFilterGroup.Visibility = keywordOptions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -3582,7 +3582,7 @@ public partial class MainWindow : Window
                 (sources is null || record.MetadataProbeVersion ==
                     DerivedMediaMetadataService.ProbeVersionFor(sources.GetValueOrDefault(assetId)?.MediaType)))
             {
-                var metadata = BrowserQueryEngine.ExtractMetadata(record.MetadataJson, record.RawMetadataJson);
+                var metadata = WindowsBrowserQuery.ExtractMetadata(record.MetadataJson, record.RawMetadataJson);
                 if (_browserGrid.ApplyMetadata(assetId, metadata)) sortRelevantMetadataChanged = true;
             }
         }
@@ -4651,7 +4651,7 @@ public partial class MainWindow : Window
                 catch { }
             }
             if (record.MetadataState == PreviewComponentState.Current &&
-                _browserGrid.ApplyMetadata(assetId, BrowserQueryEngine.ExtractMetadata(record.MetadataJson, record.RawMetadataJson)))
+                _browserGrid.ApplyMetadata(assetId, WindowsBrowserQuery.ExtractMetadata(record.MetadataJson, record.RawMetadataJson)))
                 metadataChanged = true;
         }
         if (metadataChanged) _browserGrid.ReapplyQuery();

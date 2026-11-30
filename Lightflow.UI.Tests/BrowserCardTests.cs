@@ -91,7 +91,7 @@ public sealed partial class BrowserTests
     public async Task NativePointerModifiersReachSharedSelectionWithoutRowOverwrite()
     {
         var service = new FakeBrowser(); var model = new BrowserViewModel(service); await model.OpenAsync(service.CatalogId);
-        var load = model.NavigateAsync(model.Roots[0]); var assets = Enumerable.Range(0, 20).Select(i => Asset(service.RootId, $"{i}.jpg")).ToArray();
+        var load = model.NavigateAsync(model.Roots[0]); var assets = Enumerable.Range(0, 20).Select(i => Asset(service.RootId, $"{i:D2}.jpg")).ToArray();
         service.Folders[""].SetResult(new(service.RootId, "", false, MediaFolderEnumerationStatus.Succeeded, [], assets)); await load; service.Source.SetResult(true);
         var pane = new BrowserPane(model); var window = new Window { Content = pane, Width = 1440, Height = 800 }; LightflowTheme.Apply(window); window.Show(); window.UpdateLayout();
         void Click(int index, RawInputModifiers modifiers = 0)

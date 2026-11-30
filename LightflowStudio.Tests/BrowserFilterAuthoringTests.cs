@@ -13,9 +13,9 @@ public sealed class BrowserFilterAuthoringTests
         var red = BrowserFilterPredicate.ForText(BrowserFilterField.ColorLabel, "Red");
         var intent = BrowserQueryIntent.Deserialize(new BrowserQueryIntent { Filters = [maximum, unset, red] }.Serialize());
         var tile = Tile(); tile.ApplyMetadata(null, 30); tile.SetAssetState(BrowserAssetState.None);
-        Assert.Single(BrowserQueryEngine.Filter([tile], intent.ToQuery()));
-        tile.ApplyMetadata(null, 30.001); Assert.Empty(BrowserQueryEngine.Filter([tile], intent.ToQuery()));
-        tile.ApplyMetadata(null, 29.999); Assert.Single(BrowserQueryEngine.Filter([tile], intent.ToQuery()));
+        Assert.Single(WindowsBrowserQuery.Filter([tile], intent.ToQuery()));
+        tile.ApplyMetadata(null, 30.001); Assert.Empty(WindowsBrowserQuery.Filter([tile], intent.ToQuery()));
+        tile.ApplyMetadata(null, 29.999); Assert.Single(WindowsBrowserQuery.Filter([tile], intent.ToQuery()));
         Assert.True(unset.MatchUnset); Assert.Null(unset.TextValue);
         Assert.Equal("Not set", BrowserFilterDescriptors.ValueLabel(unset));
         Assert.Equal(3, intent.Version);
@@ -43,7 +43,7 @@ public sealed class BrowserFilterAuthoringTests
         var excluded = BrowserFilterDescriptors.All.Where(d => !d.CanAuthor([])).Select(d => d.Field).ToArray();
         Assert.Equal([BrowserFilterField.Camera, BrowserFilterField.Lens, BrowserFilterField.BitDepth, BrowserFilterField.Keyword], excluded);
         Assert.Equal(19, BrowserFilterDescriptors.All.Count);
-        Assert.Empty(BrowserFilterDescriptors.Values(BrowserFilterField.FrameRate, [])); // ordinary Browser remains contextual
+        Assert.Empty(WindowsBrowserQuery.Values(BrowserFilterField.FrameRate, [])); // ordinary Browser remains contextual
         var rates = BrowserFilterDescriptors.Get(BrowserFilterField.FrameRate).Suggestions!([]).ToArray();
         Assert.Equal(MediaFrameRate.Canonical.Select(r => r.DisplayValue), rates.Select(p => p.NumberValue!.Value));
     }
@@ -53,11 +53,11 @@ public sealed class BrowserFilterAuthoringTests
     {
         var filter = BrowserStructuredFilterInput.Resolution.Parse(["3840", "2160"]);
         var intent = BrowserQueryIntent.Deserialize(new BrowserQueryIntent { Filters = [filter] }.Serialize());
-        Assert.Empty(BrowserQueryEngine.Filter([], intent.ToQuery()));
+        Assert.Empty(WindowsBrowserQuery.Filter([], intent.ToQuery()));
         var tile = Tile(); tile.ApplyMetadata(new(null, null, null, null, null, 3840, 2160, null));
-        Assert.Single(BrowserQueryEngine.Filter([tile], intent.ToQuery()));
+        Assert.Single(WindowsBrowserQuery.Filter([tile], intent.ToQuery()));
         tile.ApplyMetadata(new(null, null, null, null, null, 2160, 3840, null));
-        Assert.Empty(BrowserQueryEngine.Filter([tile], intent.ToQuery()));
+        Assert.Empty(WindowsBrowserQuery.Filter([tile], intent.ToQuery()));
         Assert.Throws<FormatException>(() => BrowserStructuredFilterInput.Resolution.Parse(["3840.5", "2160"]));
         Assert.Throws<FormatException>(() => BrowserStructuredFilterInput.Resolution.Parse(["0", "2160"]));
     }

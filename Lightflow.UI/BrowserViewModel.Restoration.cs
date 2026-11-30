@@ -14,7 +14,7 @@ public sealed partial class BrowserViewModel
     {
         if (_catalogId is not { } catalog || Location is not { RootId: var root } location || root==Guid.Empty || IsProvisional) return;
         var bookmark=new BrowserLocationBookmark(catalog,root,location.RelativeFolder,location.AbsolutePath);
-        RestoreLocation=bookmark; LocationRemembered?.Invoke(bookmark);
+        RestoreLocation=bookmark; RememberQuery(); LocationRemembered?.Invoke(bookmark);
     }
     private async Task RestoreLocationAsync(long epoch)
     {
@@ -46,13 +46,15 @@ public sealed partial class BrowserViewModel
             if(content.RootId!=root.RootId || content.RelativeFolder!=bookmark.RelativeFolder || content.Status!=MediaFolderEnumerationStatus.Succeeded)
             {Message=fallback;return;}
             Location=new(root.RootId,bookmark.RelativeFolder,bookmark.RelativeFolder.Length==0 ? root.DisplayName : bookmark.RelativeFolder.Split('/')[^1],AbsolutePath:path,CanPrefetch:false);
-            Assets=content.Assets;Recursive=content.Recursive;IsProvisional=true;
+            EnterQueryLocation(Location, restoring: true);
+            SetScopeAssets(content.Assets);Recursive=content.Recursive;IsProvisional=true;
             Message="Restored Catalog view · Refresh to check for changes.";
-            await HydrateNavigationCacheAsync(Assets,provisional:true,generation,token);
+            await HydrateNavigationCacheAsync(content.Assets,provisional:true,generation,token);
+            _ = ReadQueryIndexAsync(generation, _lifetime.Token);
             if(epoch==_epoch && generation==_generation && !token.IsCancellationRequested)RestoredLocation=Location;
         }
-        catch(OperationCanceledException) { if(epoch==_epoch && generation==_generation){Location=null;Assets=[];IsProvisional=false;Message=fallback;} }
+        catch(OperationCanceledException) { if(epoch==_epoch && generation==_generation){Location=null;SetScopeAssets([]);IsProvisional=false;Message=fallback;} }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {if(epoch==_epoch && generation==_generation){Location=null;Assets=[];IsProvisional=false;Message=fallback;}}
+        {if(epoch==_epoch && generation==_generation){Location=null;SetScopeAssets([]);IsProvisional=false;Message=fallback;}}
     }
 }

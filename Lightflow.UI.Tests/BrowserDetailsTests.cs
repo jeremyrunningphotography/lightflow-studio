@@ -67,18 +67,23 @@ public sealed partial class BrowserTests
     [AvaloniaFact]
     public void HeaderRightClickAndKeyboardGripKeepColumnConfigurationReachable()
     {
-        var pane=new BrowserPane(new BrowserViewModel(new FakeBrowser()));
+        var model=new BrowserViewModel(new FakeBrowser());
+        var pane=new BrowserPane(model);
         var window=new Window {Content=pane,Width=1440,Height=800};LightflowTheme.Apply(window);window.Show();
         pane.SetPresentation(BrowserLayoutMode.Details);window.UpdateLayout();Dispatcher.UIThread.RunJobs();window.UpdateLayout();
-        var header=pane.GetVisualDescendants().OfType<Button>().Single(b=>b.Content?.ToString()=="Name");
+        var header=pane.GetVisualDescendants().OfType<Button>().Single(b=>Avalonia.Automation.AutomationProperties.GetAutomationId(b)=="BrowserDetailsHeader-name");
         var position=header.TranslatePoint(new Point(20,10),window)!.Value;
         window.MouseDown(position,MouseButton.Right);window.MouseUp(position,MouseButton.Right);Dispatcher.UIThread.RunJobs();
         Assert.NotNull(header.ContextMenu);Assert.True(header.ContextMenu!.IsOpen);
         header.ContextMenu.Close();header.Focus();
         header.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.Enter});
+        Assert.True(model.Query.SortDescending);
+        Assert.False(header.ContextMenu.IsOpen);
+        header.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.F10,KeyModifiers=KeyModifiers.Shift});
         Assert.True(header.ContextMenu.IsOpen);header.ContextMenu.Close();
         header.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        Assert.True(header.ContextMenu.IsOpen);header.ContextMenu.Close();
+        Assert.False(model.Query.SortDescending);
+        Assert.False(header.ContextMenu.IsOpen);
         var grip=pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().Single(t=>Avalonia.Automation.AutomationProperties.GetName(t)=="Resize Name");
         grip.Focus();grip.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.Right});
         Assert.Equal(248,pane.DetailsColumns.Single(c=>c.Id=="name").Width);
@@ -110,7 +115,7 @@ public sealed partial class BrowserTests
         await model.OpenAsync(service.CatalogId);
         Assert.Empty(service.Folders);Assert.Equal(0,service.Demands);
         if(unavailable) {Assert.Null(model.Location);Assert.Empty(model.Assets);Assert.Contains("unavailable",model.Message);}
-        else {Assert.Equal("sub",model.Location!.RelativeFolder);Assert.Same(assets,model.Assets);Assert.True(model.IsProvisional);Assert.Contains("Refresh",model.Message);}
+        else {Assert.Equal("sub",model.Location!.RelativeFolder);Assert.Equal(assets,model.Assets);Assert.True(model.IsProvisional);Assert.Contains("Refresh",model.Message);}
         Assert.All(locations.Requests,r=>Assert.False(r.UserInitiated));model.Suspend();
     }
 

@@ -10,7 +10,7 @@ public sealed partial class BrowserPane
     private string? _treeRevealKey, _treeRevealDiagnostic, _suppressedRestoreReveal;
     private void UpdateBrowserMessage()
     {
-        _message.Text=_model.Message+(_treeRevealDiagnostic is null ? "" : " · "+_treeRevealDiagnostic);
+        _message.Text=string.Join(" · ", new[] { _model.Message, _model.QueryStatus, _treeRevealDiagnostic }.Where(value => !string.IsNullOrEmpty(value)));
         _message.IsVisible=!string.IsNullOrEmpty(_message.Text);ToolTip.SetTip(_message,_message.Text);
     }
     private void SetTreeRevealDiagnostic(string? diagnostic) { _treeRevealDiagnostic=diagnostic;UpdateBrowserMessage(); }

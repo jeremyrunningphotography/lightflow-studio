@@ -159,7 +159,7 @@ public sealed class BrowserQueryRegressionTests
         var methodEnd = source.IndexOf("\n    private", methodStart + 1, StringComparison.Ordinal);
         var body = source[methodStart..methodEnd];
 
-        Assert.Contains("BrowserFilterDescriptors.Values(BrowserFilterField.FrameRate, tiles)", body);
+        Assert.Contains("WindowsBrowserQuery.Values(BrowserFilterField.FrameRate, tiles)", body);
         Assert.Contains("PresentDescriptiveFacet(BrowserFrameRateFilterGroup", body);
     }
 

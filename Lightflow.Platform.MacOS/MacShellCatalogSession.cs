@@ -4,7 +4,7 @@ using LightflowStudio;
 namespace Lightflow.Platform.MacOS;
 
 /// <summary>Thin shell composition adapter; CatalogLifecycle retains admission, configuration and resource ownership.</summary>
-public sealed partial class MacShellCatalogSession(string dataRoot, IThumbnailImageCodec? thumbnailCodec = null, Action<MacThumbnailObservation>? thumbnailObserved = null) : IShellCatalogSession, IBrowserDiscoverySession, IBrowserRecursiveScopeSession, IBrowserThumbnailSession, IBrowserCachedFolderSession
+public sealed partial class MacShellCatalogSession(string dataRoot, IThumbnailImageCodec? thumbnailCodec = null, Action<MacThumbnailObservation>? thumbnailObserved = null) : IShellCatalogSession, IBrowserDiscoverySession, IBrowserRecursiveScopeSession, IBrowserThumbnailSession, IBrowserCachedFolderSession, IBrowserQueryIndex
 {
     public string DataRoot { get; } = Path.GetFullPath(dataRoot);
     private readonly SemaphoreSlim _requests = new(1, 1);

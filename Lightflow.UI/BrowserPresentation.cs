@@ -53,6 +53,12 @@ public sealed record BrowserLayout(double NavigationWidth = 280, double RightWid
     BrowserCardMode CardMode = BrowserCardMode.Preview, IReadOnlyList<BrowserColumnPreference>? DetailsColumns = null, BrowserLocationBookmark? LastLocation = null,
     BrowserThumbnailSize ThumbnailSize = BrowserThumbnailSizing.Default)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public BrowserQueryBookmark? QueryContinuation { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? QueryRecovery { get; init; }
+
     public BrowserLayout Validated() => this with
     {
         NavigationWidth=double.IsFinite(NavigationWidth) ? Math.Clamp(NavigationWidth,180,520) : 280,

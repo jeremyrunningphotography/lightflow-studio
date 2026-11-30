@@ -223,17 +223,27 @@ public sealed partial class BrowserPane
     private void UpdateCardRows()
     {
         _gridEmpty.IsVisible = _model.Assets.Count == 0;
-        _gridEmpty.Text = _model.IsLoading ? "Loading media…" : _model.Location is null ? "Choose a location to browse media." : _model.Message;
+        _gridEmpty.Text = _model.IsLoading ? "Loading media…" : _model.Location is null ? "Choose a location to browse media." : _model.TotalAssets > 0 ? "No media match the current query." : _model.Message;
         if (ReferenceEquals(_shownAssets, _model.Assets)) return;
         if (_focusedCard is { } focused && !_model.Assets.Any(a => a.AssetId == focused)) _focusedCard = null;
+        var scroll = AssetScroll;
+        var offset = scroll?.Offset;
+        var top = offset is { } old ? Math.Max(0, (int)(old.Y / PresentationRowHeight)) * PresentationColumns : -1;
+        var anchor = _shownAssets is { } prior && top >= 0 && top < prior.Count ? prior[top].AssetId : (Guid?)null;
         _shownAssets = _model.Assets;
         _viewportAssets = _model.Assets;
         _viewportIndices = _model.Assets.Select((asset, index) => (asset.AssetId, index)).ToDictionary(x => x.AssetId, x => x.index);
-        var scroll = _assets.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        var offset = scroll?.Offset;
         RebuildCardRows();
         if (scroll is not null && offset is { } previous)
-            Dispatcher.UIThread.Post(() => scroll.Offset = previous, DispatcherPriority.Loaded);
+        {
+            var revision = _model.VisibleOrderRevision;
+            var vertical = anchor is { } id && _viewportIndices.TryGetValue(id, out var index)
+                ? index / PresentationColumns * PresentationRowHeight + previous.Y % PresentationRowHeight : previous.Y;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (revision == _model.VisibleOrderRevision) scroll.Offset = new Vector(previous.X, vertical);
+            }, DispatcherPriority.Loaded);
+        }
     }
 
     private void RebuildCardRows()

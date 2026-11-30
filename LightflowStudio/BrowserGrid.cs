@@ -478,7 +478,7 @@ internal sealed class BrowserGridModel
     internal IReadOnlyList<Guid> ScopeAssetIds => _allTiles.Where(tile => tile.AssetId is not null)
         .Select(tile => tile.AssetId!.Value).ToArray();
     public IReadOnlyList<BrowserGridTile> AdvancedFilterContextTiles =>
-        BrowserQueryEngine.ApplyAdvancedFilterContext(Members, Query);
+        WindowsBrowserQuery.ApplyAdvancedFilterContext(Members, Query);
     public int VisibleCount => _visibleTiles.Count;
     public BrowserQuery Query { get; private set; } = BrowserQuery.Default;
     public IReadOnlySet<string> SelectedKeys => _selection.Snapshot();
@@ -542,7 +542,7 @@ internal sealed class BrowserGridModel
     /// that could silently drift from what the grid actually shows.
     /// </summary>
     public static readonly IReadOnlyList<MediaTypeCategory> PresentableCategories =
-        [MediaTypeCategory.StillImage, MediaTypeCategory.RawImage, MediaTypeCategory.Video];
+        BrowserQueryEngine.PresentableCategories;
 
     /// <summary>
     /// Lightflow's Browser is a media browser, not a general-purpose file browser: the central canvas
@@ -798,14 +798,14 @@ internal sealed class BrowserGridModel
         using var timing = BrowserPerformance.Measure("query.project");
         var anchorKey = _selection.AnchorIndex is { } anchor && anchor >= 0 && anchor < _visibleTiles.Count
             ? _visibleTiles[anchor].Key : null;
-        var members = Members = DefiningQuery is null ? _allTiles : BrowserQueryEngine.Filter(_allTiles, DefiningQuery);
+        var members = Members = DefiningQuery is null ? _allTiles : WindowsBrowserQuery.Filter(_allTiles, DefiningQuery);
         if (DefiningQuery is not null)
         {
             var memberKeys = members.Select(tile => tile.Key).ToHashSet(StringComparer.Ordinal);
             _selection.Restore(_selection.Snapshot().Where(memberKeys.Contains), null);
             foreach (var tile in _allTiles) tile.IsSelected = _selection.IsSelected(tile.Key);
         }
-        var projected = BrowserQueryEngine.Apply(members, Query).ToList();
+        var projected = WindowsBrowserQuery.Apply(members, Query).ToList();
         if (!_visibleTiles.Select(tile => (tile.RootId, tile.Key, tile.AssetId))
             .SequenceEqual(projected.Select(tile => (tile.RootId, tile.Key, tile.AssetId)))) ProjectionGeneration++;
         _visibleTiles = projected;

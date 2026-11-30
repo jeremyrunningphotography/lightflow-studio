@@ -152,7 +152,7 @@ public sealed partial class BrowserPane
             var label=Action(BrowserDetailsLayout.Columns.Single(c=>c.Id==column.Id).Title);
             label.Classes.Add("details-header");label.CornerRadius=new CornerRadius(0);label.BorderThickness=new Thickness(0,0,1,1);
             label.HorizontalAlignment=HorizontalAlignment.Stretch;label.HorizontalContentAlignment=HorizontalAlignment.Left;label.Padding=new Thickness(8,6,4,6);label.FontSize=12;
-            ToolTip.SetTip(label,"Drag to reorder. Right-click to choose columns. Sorting will be available with Browser sorting.");
+            ToolTip.SetTip(label,"Drag to reorder. Right-click to choose columns. Click a sortable column to sort.");
             AutomationProperties.SetAutomationId(label,"BrowserDetailsHeader-"+column.Id);
             label.Tag=column.Id;
             ScrollViewer.SetBringIntoViewOnFocusChange(label,false);
@@ -166,10 +166,12 @@ public sealed partial class BrowserPane
                 menu.Items.Add(item);
             }
             label.ContextMenu=menu;
-            label.Click+=(_,_)=>menu.Open(label); // Semantic accessibility Invoke; pointer drag is handled above.
+            label.Click+=(_,_)=> { if(DetailsSortField(column.Id) is not null) SortDetails(column.Id); else menu.Open(label); };
             label.AddHandler(KeyDownEvent,(_,e)=>
             {
-                if(e.Key is Key.Enter or Key.Space or Key.Apps || (e.Key==Key.F10 && e.KeyModifiers==KeyModifiers.Shift))
+                if(e.Key is Key.Enter or Key.Space && e.KeyModifiers==KeyModifiers.None && DetailsSortField(column.Id) is not null)
+                { SortDetails(column.Id);e.Handled=true; }
+                else if(e.Key is Key.Apps || (e.Key==Key.F10 && e.KeyModifiers==KeyModifiers.Shift))
                 { menu.Open(label);e.Handled=true; }
             },Avalonia.Interactivity.RoutingStrategies.Tunnel);
             header.Children.Add(label);
@@ -177,7 +179,7 @@ public sealed partial class BrowserPane
             grip.Template=new FuncControlTemplate<Thumb>((_,_)=>new Border {Background=Brushes.Transparent});
             ScrollViewer.SetBringIntoViewOnFocusChange(grip,false);
             grip.GotFocus+=(_,e)=> {if(e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional)RevealHeader(column.Id);};
-            AutomationProperties.SetName(grip,$"Resize {label.Content}");
+            AutomationProperties.SetName(grip,$"Resize {BrowserDetailsLayout.Columns.Single(c=>c.Id==column.Id).Title}");
             AutomationProperties.SetAutomationId(grip,"BrowserDetailsResize-"+column.Id);
             grip.AddHandler(PointerPressedEvent,(_,_)=>grip.Focus(NavigationMethod.Pointer),Avalonia.Interactivity.RoutingStrategies.Tunnel);
             grip.DragDelta+=(_,e)=>ResizeColumn(column.Id,e.Vector.X);grip.DragCompleted+=(_,_)=>SavePresentation();
@@ -187,5 +189,6 @@ public sealed partial class BrowserPane
         _detailsHeaders.Width=visible.Sum(c=>c.Width);
         Grid.SetColumnSpan(_columnDropIndicator,Math.Max(1,visible.Length));
         _detailsHeaders.Children.Add(_columnDropIndicator);
+        UpdateDetailsSortLabels();
     }
 }

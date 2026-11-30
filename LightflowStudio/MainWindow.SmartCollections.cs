@@ -93,7 +93,7 @@ public partial class MainWindow
         if (_storage.Previews is { } previews)
             foreach (var (id, record) in await previews.GetManyAsync(assetIds))
                 if (record.MetadataState == PreviewComponentState.Current)
-                    model.ApplyMetadata(id, BrowserQueryEngine.ExtractMetadata(record.MetadataJson, record.RawMetadataJson));
+                    model.ApplyMetadata(id, WindowsBrowserQuery.ExtractMetadata(record.MetadataJson, record.RawMetadataJson));
         return model.Tiles;
     }
 

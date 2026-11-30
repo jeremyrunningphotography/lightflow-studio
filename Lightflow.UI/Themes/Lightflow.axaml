@@ -159,6 +159,24 @@
       <Style Selector="^:focus-visible /template/ Border#Indicator"><Setter Property="IsVisible" Value="True"/></Style>
       <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
     </ControlTheme>
+    <ControlTheme x:Key="BrowserFilterChoiceTheme" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
+      <Setter Property="FontSize" Value="12"/><Setter Property="Height" Value="20"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Grid ColumnDefinitions="16,Auto" ColumnSpacing="6">
+          <Border Name="Box" Width="15" Height="15" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Background="{DynamicResource LightflowSurface}" BorderBrush="{DynamicResource LightflowMuted}" BorderThickness="1">
+            <Path Name="Tick" Width="9" Height="8" Stretch="Uniform" Data="M0,4 L3,7 L9,0" StrokeThickness="2"
+                  Stroke="{DynamicResource LightflowText}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="False"/>
+          </Border>
+          <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+        </Grid>
+      </ControlTemplate></Setter>
+      <Style Selector="^:checked /template/ Path#Tick"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:checked /template/ Border#Box"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Box"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    </ControlTheme>
   </Styles.Resources>
   <Style Selector="Window.lightflow">
     <Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
@@ -281,7 +299,7 @@
     <Setter Property="CornerRadius" Value="8"/><Setter Property="MaxHeight" Value="620"/>
   </Style>
   <Style Selector="TextBlock.browser-filter-section"><Setter Property="FontSize" Value="11"/></Style>
-  <Style Selector="CheckBox.browser-filter-choice"><Setter Property="MinHeight" Value="20"/><Setter Property="Height" Value="20"/><Setter Property="Padding" Value="2,0"/><Setter Property="FontSize" Value="12"/></Style>
+  <Style Selector="CheckBox.browser-filter-choice"><Setter Property="Theme" Value="{StaticResource BrowserFilterChoiceTheme}"/></Style>
   <Style Selector="Button.browser-filter-small, Button.browser-filter-clear, Button.browser-filter-chip">
     <Setter Property="MinHeight" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="FontSize" Value="12"/><Setter Property="Padding" Value="7,2"/>
   </Style>

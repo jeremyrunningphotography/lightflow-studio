@@ -72,7 +72,8 @@ public sealed partial class BrowserPane
             AddSegment(button, category != MediaTypeCategory.Video);
         }
         Add(QueryChrome(types), 10);
-        Add(QueryChrome(search), 10);
+        var searchGroup = QueryChrome(search);
+        Add(searchGroup, 10);
         _filterButton.MinWidth = 82;
         _filterButton.Height = 34;
         _filterButton.Classes.Add("browser-filter-trigger");
@@ -87,6 +88,9 @@ public sealed partial class BrowserPane
         _filterPopup.IsLightDismissEnabled = true;
         _filterPopup.VerticalOffset = 4;
         _filterPopup.Child = new Border { Classes = { "browser-filter-popup" }, Child = scroll };
+        var openingWithKeyboard = false;
+        _filterButton.KeyDown += (_, e) => openingWithKeyboard = e.Key is Key.Enter or Key.Space;
+        _filterButton.PointerPressed += (_, _) => openingWithKeyboard = false;
         _filterButton.Click += (_, _) =>
         {
             if (_filterPopup.IsOpen) { _filterPopup.Close(); return; }
@@ -96,6 +100,10 @@ public sealed partial class BrowserPane
             scroll.Width = Math.Min(358, Math.Max(220, available.Width - 32));
             scroll.Offset = default;
             _filterPopup.Open();
+            if (openingWithKeyboard)
+                _filterContent.Children.SelectMany(control => control is Panel panel ? panel.Children : [control])
+                    .FirstOrDefault(control => control.Focusable && control.IsEffectivelyEnabled)?.Focus();
+            openingWithKeyboard = false;
         };
         _filterPopup.Opened += (_, _) => LightflowTheme.State(_filterButton, "open", true);
         _filterPopup.Closed += (_, _) => LightflowTheme.State(_filterButton, "open", false);
@@ -128,6 +136,15 @@ public sealed partial class BrowserPane
         _queryLock.VerticalAlignment = VerticalAlignment.Top;
         band.Children.Add(_queryLock);
         band.Children.Add(_filterPopup);
+        _queryToolbar.SizeChanged += (_, e) =>
+        {
+            var compact = e.NewSize.Width < 430;
+            search.Width = compact ? 116 : 188;
+            searchGroup.Margin = new Thickness(0,0,compact ? 6 : 10,2);
+            _filterButton.MinWidth = compact ? 76 : 82;
+            _filterButton.Margin = new Thickness(0,0,compact ? 6 : 10,2);
+            _querySort.MinWidth = compact ? 96 : 132;
+        };
         UpdateQueryLock();
         DetachedFromVisualTree += (_, _) => _searchDelay.Stop();
         return new StackPanel { Children = { new Border { Classes = { "browser-band" }, Child = band }, _queryChips } };

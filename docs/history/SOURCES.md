@@ -418,3 +418,11 @@ Validation checks original-content preservation, unique source identifiers, loca
   `0da6b909456ff87f35fa6f5ffa9a61c823ef3be6`.
 - [Windows I01 acceptance and qualification](../qualification/browser-thumbnail-sizing-489-windows-acceptance.md),
   accepted commit `5cc4d64ffc2054f8d4b82ac0f4d53395069773a1`.
+
+## H059 — Browser query parity
+
+- [#484 scope and delivery record](https://github.com/jeremyrunningphotography/lightflow-studio/issues/484).
+- [Mac I06 acceptance and measured limits](../qualification/browser-query-484-mac-acceptance.md).
+- [Independent Windows qualification and owner disposition](../qualification/browser-query-484-windows-acceptance.md).
+- [Accepted production source](https://github.com/jeremyrunningphotography/lightflow-studio/commit/1b3533b9decf736af1a6b4b7e56bb71883adba7d).
+  Final merge and CI provenance belongs in the implementation PR and issue record.

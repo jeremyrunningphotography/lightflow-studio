@@ -197,7 +197,8 @@ public class UiLayoutTests
         var chips = Named(document, "BrowserFilterChips");
         var template = chips.Descendants(ns + "DataTemplate").Single();
 
-        Assert.Equal("{x:Type local:BrowserFilterPredicate}", (string?)template.Attribute("DataType"));
+        Assert.Equal("{x:Type application:BrowserFilterPredicate}", (string?)template.Attribute("DataType"));
+        Assert.Equal("clr-namespace:LightflowStudio;assembly=Lightflow.Application", document.Root.GetNamespaceOfPrefix("application")?.NamespaceName);
         Assert.Contains(template.Descendants(ns + "TextBlock"), tb => (string?)tb.Attribute("Text") == "{Binding Label}");
         // A Button (not a bare clickable TextBlock) so the remove control is reachable and activatable by keyboard.
         var removeButton = template.Descendants(ns + "Button").Single();

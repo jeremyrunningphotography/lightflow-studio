@@ -7,6 +7,19 @@ public sealed class WorkspaceWindowPlacementTests
 {
     private static readonly ScreenWorkArea PrimaryOnly = new(0, 0, 1920, 1040);
 
+    [Theory]
+    [InlineData(1920, 1200, 1800, 1080)]
+    [InlineData(1280, 700, 1280, 700)]
+    public void FirstRunFitsDefaultsToLogicalWorkArea(double areaWidth, double areaHeight,
+        double expectedWidth, double expectedHeight) =>
+        Assert.Equal((expectedWidth, expectedHeight),
+            WorkspaceWindowPlacement.FillMissingSize(null, areaWidth, areaHeight));
+
+    [Fact]
+    public void FillingMissingHeightKeepsSavedWidth() =>
+        Assert.Equal((1210d, 860d),
+            WorkspaceWindowPlacement.FillMissingSize(new WorkspaceWindowState { Width = 1210 }, 1400, 860));
+
     [Fact]
     public void Clamp_KeepsSavedBoundsUnchangedWhenTheyFitWithinAConnectedMonitor()
     {

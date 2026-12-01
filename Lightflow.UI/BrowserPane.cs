@@ -140,7 +140,7 @@ public sealed partial class BrowserPane : UserControl
             if (_preferred.LastLocation == bookmark) return;
             _preferred=_preferred with { LastLocation=bookmark }; LayoutChanged?.Invoke(_preferred);
         };
-        var layout=_layout=new Grid { ColumnDefinitions=new("280,8,*,0,0") };
+        var layout=_layout=new Grid { ColumnDefinitions=new("Auto,8,*,0,0") };
         var side=new StackPanel { Spacing=6, Children={Text("Locations","panel-heading"), _roots} };
         _sideScroll=new ScrollViewer { Content=side, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled };
         var left=Panel(_sideScroll); layout.Children.Add(left);
@@ -510,7 +510,7 @@ public sealed partial class BrowserPane : UserControl
     }
     private void ResetLayout()
     {
-        _preferred=_preferred with { NavigationWidth=280, RightWidth=360 };
+        _preferred=_preferred with { NavigationWidth=ShellDimensionDefaults.LocationsWidth, RightWidth=360 };
         ApplyPaneLayout(); LayoutChanged?.Invoke(_preferred);
     }
     private static string Modified(long ticks) => ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks

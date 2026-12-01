@@ -62,7 +62,7 @@ public partial class MainWindow : Window
     private readonly HashSet<Guid> _dismissedTerminalJobIds = [];
     private readonly HashSet<Guid> _deletedFullJobsTerminalJobIds = [];
     private int _jobsPresentationPending;
-    private double _browserLocationsPreferredWidth = 280;
+    private double _browserLocationsPreferredWidth = ShellDimensionDefaults.LocationsWidth;
     private bool _applyingBrowserResponsiveLayout;
     private JobRuntime<EncodingJobOptions, EncodingItemResult>? _activeJobRuntime;
     private EncodingJobExecutor? _activeJobExecutor;
@@ -389,11 +389,22 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Applies previously saved window bounds/maximized state and Locations-pane width before the window is
-    /// shown. A no-op on first launch (no saved state), leaving MainWindow.xaml's declared defaults in effect.
+    /// shown. Missing dimensions use the first-run defaults fitted to the primary logical work area.
     /// </summary>
     private void ApplyRestoredWorkspaceLayout()
     {
-        if (_workspaceState.Current.Window is { } window)
+        var window = _workspaceState.Current.Window;
+        if (window is null || window.Width <= 0 || window.Height <= 0)
+        {
+            // WPF reports the primary work area in DIPs, the same units as Width and Height.
+            var area = SystemParameters.WorkArea;
+            MinWidth = Math.Min(MinWidth, area.Width);
+            MinHeight = Math.Min(MinHeight, area.Height);
+            (Width, Height) = WorkspaceWindowPlacement.FillMissingSize(window, area.Width, area.Height);
+            if (window is { IsMaximized: true })
+                WindowState = _lastNonMinimizedWindowState = WindowState.Maximized;
+        }
+        else
         {
             var workAreas = Forms.Screen.AllScreens.Select(screen => new ScreenWorkArea(screen.WorkingArea.Left,
                 screen.WorkingArea.Top, screen.WorkingArea.Width, screen.WorkingArea.Height)).ToArray();

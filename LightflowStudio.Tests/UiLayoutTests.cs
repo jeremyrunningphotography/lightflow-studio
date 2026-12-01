@@ -404,7 +404,7 @@ public class UiLayoutTests
         var scroller = Named(document, "BrowserFolderScrollViewer");
         var tree = Named(document, "BrowserFolderTree");
 
-        Assert.Equal("280", (string?)column.Attribute("Width"));
+        Assert.Equal("465", (string?)column.Attribute("Width"));
         Assert.Equal("220", (string?)column.Attribute("MinWidth"));
         Assert.Equal("520", (string?)column.Attribute("MaxWidth"));
         Assert.Equal("Columns", (string?)splitter.Attribute("ResizeDirection"));

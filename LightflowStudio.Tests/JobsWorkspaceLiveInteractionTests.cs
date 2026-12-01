@@ -443,6 +443,9 @@ public sealed class JobsWorkspaceLiveInteractionTests
     {
         await RunAsync(seedHistoryCount: 0, async window =>
         {
+            // Exercise the 1120-DIP reflow fixture even when the CI desktop has a smaller work area.
+            window.MinWidth = 1120;
+            window.UpdateLayout();
             Assert.Equal(1120, window.ActualWidth, 1);
             Assert.Equal(520, window.BrowserNavigationColumn.ActualWidth, 1);
             var playerHost = window.BrowserPlayerHost;

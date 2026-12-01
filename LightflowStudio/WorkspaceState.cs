@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace LightflowStudio;
 
@@ -122,26 +123,25 @@ internal sealed record WorkspaceState
     }
 
     private static WorkspaceWindowState? NormalizeWindow(WorkspaceWindowState? window) =>
-        window is null || window.Width <= 0 || window.Height <= 0 ||
-        !double.IsFinite(window.Width) || !double.IsFinite(window.Height) ||
-        !double.IsFinite(window.Left) || !double.IsFinite(window.Top)
-            ? null
-            : window;
+        window is null ? null : window with
+        {
+            Width = double.IsFinite(window.Width) && window.Width > 0 ? window.Width : 0,
+            Height = double.IsFinite(window.Height) && window.Height > 0 ? window.Height : 0,
+            Left = double.IsFinite(window.Left) ? window.Left : double.MinValue,
+            Top = double.IsFinite(window.Top) ? window.Top : double.MinValue
+        };
 
     private static WorkspaceLayoutState? NormalizeLayout(WorkspaceLayoutState? layout)
     {
         if (layout is null) return null;
-        var paneWidth = layout.BrowserLocationsPaneWidth is { } width && double.IsFinite(width)
+        var paneWidth = layout.BrowserLocationsPaneWidth is > 0 and var width && double.IsFinite(width)
             ? Math.Clamp(width, MinLocationsPaneWidth, MaxLocationsPaneWidth)
             : (double?)null;
         var fullJobsListPaneWidth = layout.FullJobsListPaneWidth is { } listWidth && double.IsFinite(listWidth)
             ? Math.Clamp(listWidth, MinFullJobsListPaneWidth, MaxFullJobsListPaneWidth)
             : (double?)null;
-        // Clamped rather than discarded: an out-of-range level (e.g. from a future build with more sizes,
-        // opened by an older one) still lands on a valid size instead of silently reverting to the default.
-        var thumbnailSizeLevel = layout.BrowserThumbnailSizeLevel is { } level
-            ? Math.Clamp(level, 0, BrowserGridLayout.ThumbnailSizes.Count - 1)
-            : (int?)null;
+        var thumbnailSizeLevel = layout.BrowserThumbnailSizeLevel is { } level &&
+            Enum.IsDefined((BrowserThumbnailSize)level) ? level : (int?)null;
         var browserViewMode = layout.BrowserViewMode is { } mode && Enum.IsDefined((BrowserViewMode)mode)
             ? mode : (int?)null;
         var collectionId = layout.BrowserCollectionId is { } id && id != Guid.Empty ? id : (Guid?)null;
@@ -187,7 +187,7 @@ internal static class WorkspaceStateStore
             {
                 Browser = ReadSection<WorkspaceBrowserLocationState>(root, "Browser"),
                 Window = ReadSection<WorkspaceWindowState>(root, "Window"),
-                Layout = ReadSection<WorkspaceLayoutState>(root, "Layout"),
+                Layout = ReadLayout(root),
                 Continuation = continuation
             });
         }
@@ -203,6 +203,18 @@ internal static class WorkspaceStateStore
         {
             return WorkspaceState.Empty;
         }
+    }
+
+    private static WorkspaceLayoutState? ReadLayout(JsonElement root)
+    {
+        if (!root.TryGetProperty("Layout", out var section) || section.ValueKind != JsonValueKind.Object)
+            return null;
+        var layout = JsonNode.Parse(section.GetRawText())!.AsObject();
+        foreach (var key in new[] { nameof(WorkspaceLayoutState.BrowserThumbnailSizeLevel), nameof(WorkspaceLayoutState.BrowserViewMode) })
+            if (layout[key] is { } value && (value is not JsonValue number || !number.TryGetValue<int>(out _)))
+                layout.Remove(key);
+        try { return layout.Deserialize<WorkspaceLayoutState>(); }
+        catch (JsonException) { return null; }
     }
 
     private static T? ReadSection<T>(JsonElement root, string name)
@@ -295,7 +307,7 @@ internal sealed class WorkspaceStateService
         _current = _current with { Layout = (_current.Layout ?? new WorkspaceLayoutState()) with { BrowserThumbnailSizeLevel = level } };
 
     public BrowserViewMode GetBrowserViewMode() => _current.Layout?.BrowserViewMode is { } mode &&
-        Enum.IsDefined((BrowserViewMode)mode) ? (BrowserViewMode)mode : BrowserViewMode.Preview;
+        Enum.IsDefined((BrowserViewMode)mode) ? (BrowserViewMode)mode : BrowserGridLayout.DefaultViewMode;
 
     public void SetBrowserViewMode(BrowserViewMode mode) =>
         _current = _current with { Layout = (_current.Layout ?? new WorkspaceLayoutState()) with { BrowserViewMode = (int)mode } };

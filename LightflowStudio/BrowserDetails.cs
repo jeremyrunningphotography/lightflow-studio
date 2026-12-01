@@ -24,7 +24,8 @@ internal static class BrowserDetails
     public const double PreviewInset = 7;
     public static IReadOnlyList<BrowserDetailsColumn> Columns { get; } =
     [
-        new(PreviewColumnId, "Preview", BrowserThumbnailSizing.Details(BrowserThumbnailSizing.Default).Width + 2 * PreviewInset, true),
+        // Retain the legacy automatic width in saved column metadata. The renderer sizes it using the current preset.
+        new(PreviewColumnId, "Preview", BrowserThumbnailSizing.Details(BrowserThumbnailSize.Medium).Width + 2 * PreviewInset, true),
         new("name", "Name", 240, true, BrowserSortMode.Name),
         new("rating", "Rating", 88, true, BrowserSortMode.Rating),
         new("flag", "Flag", 86, true, BrowserSortMode.Flag),

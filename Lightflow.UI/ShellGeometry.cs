@@ -1,13 +1,18 @@
 using Avalonia;
 using Avalonia.Controls;
+using LightflowStudio;
 
 namespace Lightflow.UI;
 
 /// <summary>Restored client size in logical units; desktop origin in native pixels. Never fullscreen state.</summary>
-public sealed record ShellWindowGeometry(double Width = 1440, double Height = 900, int X = 0, int Y = 0, double Scale = 1)
+public sealed record ShellWindowGeometry(double Width = ShellDimensionDefaults.WindowWidth, double Height = ShellDimensionDefaults.WindowHeight, int X = 0, int Y = 0, double Scale = 1)
 {
-    public bool IsValid => double.IsFinite(Width) && double.IsFinite(Height) && Width is >= 1120 and <= 20000
-        && Height is >= 720 and <= 20000 && double.IsFinite(Scale) && Scale is > 0 and <= 8;
+    internal ShellWindowGeometry Validated() => this with
+    {
+        Width = Width is >= ShellGeometry.MinimumWidth and <= 20000 ? Width : ShellGeometry.DefaultWidth,
+        Height = Height is >= ShellGeometry.MinimumHeight and <= 20000 ? Height : ShellGeometry.DefaultHeight,
+        Scale = Scale is > 0 and <= 8 ? Scale : 1
+    };
 }
 
 public sealed record ShellWorkArea(PixelRect Bounds, double Scale = 1)
@@ -18,7 +23,7 @@ public sealed record ShellWorkArea(PixelRect Bounds, double Scale = 1)
 
 public static class ShellGeometry
 {
-    public const double DefaultWidth = 1440, DefaultHeight = 900, MinimumWidth = 1120, MinimumHeight = 720;
+    public const double DefaultWidth = ShellDimensionDefaults.WindowWidth, DefaultHeight = ShellDimensionDefaults.WindowHeight, MinimumWidth = 1120, MinimumHeight = 720;
 
     public static ShellWorkArea Select(ShellWindowGeometry? preferred, IReadOnlyList<ShellWorkArea> areas)
     {

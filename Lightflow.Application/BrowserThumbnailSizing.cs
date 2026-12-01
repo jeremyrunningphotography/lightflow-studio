@@ -5,7 +5,7 @@ public enum BrowserThumbnailSize { Small = 0, Medium = 1, Large = 2, ExtraLarge 
 
 public static class BrowserThumbnailSizing
 {
-    public const BrowserThumbnailSize Default = BrowserThumbnailSize.Medium;
+    public const BrowserThumbnailSize Default = BrowserThumbnailSize.Large;
     public static IReadOnlyList<BrowserThumbnailSize> Levels { get; } =
         Array.AsReadOnly(Enum.GetValues<BrowserThumbnailSize>());
 

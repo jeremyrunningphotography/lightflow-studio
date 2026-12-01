@@ -75,7 +75,7 @@ internal sealed class BrowserGridTile : INotifyPropertyChanged
     }
     public void InvalidateVideoRotation() { _videoRotation = null; OnPropertyChanged(nameof(EffectiveAspectRatio)); }
     private bool _isThumbnailGenerating;
-    private BrowserViewMode _viewMode = BrowserViewMode.Preview;
+    private BrowserViewMode _viewMode = BrowserGridLayout.DefaultViewMode;
 
     public BrowserGridTile(MediaFolderEntry entry, int index)
     {
@@ -378,20 +378,21 @@ internal enum BrowserViewMode { Preview, Info, Hybrid }
 /// </summary>
 internal static class BrowserGridLayout
 {
-    /// <summary>The Medium/default tile footprint — unchanged from the single fixed size that existed before #125, so a legacy/missing persisted size restores pixel-identical behavior.</summary>
+    /// <summary>The Medium tile footprint retained from the original fixed-size Grid.</summary>
     public const double TileWidth = 168;
     public const double TileSpacing = 12;
 
-    /// <summary>The Medium/default thumbnail-image area height — unchanged from before #125.</summary>
+    /// <summary>The Medium thumbnail-image area height — unchanged from before #125.</summary>
     public const double ThumbnailAreaHeight = 108;
 
     /// <summary>
     /// Every level in display/slider order — the single authoritative source for both "how many levels
-    /// exist" (the slider's Minimum/Maximum and persisted-value clamping both derive from this) and "what
+    /// exist" (the slider's bounds and stepping use this range) and "what
     /// index does a level occupy" (persisted/restored as a plain level index, see <see cref="ThumbnailSizeFromLevel"/>).
     /// </summary>
     public static readonly IReadOnlyList<BrowserThumbnailSize> ThumbnailSizes = BrowserThumbnailSizing.Levels;
     public const BrowserThumbnailSize DefaultThumbnailSize = BrowserThumbnailSizing.Default;
+    public const BrowserViewMode DefaultViewMode = BrowserViewMode.Info;
 
     public static BrowserThumbnailSize ThumbnailSizeFromLevel(int level) => BrowserThumbnailSizing.Clamp(level);
     public static BrowserThumbnailSize StepLevel(BrowserThumbnailSize current, int delta) =>
@@ -697,7 +698,7 @@ internal sealed class BrowserGridModel
             if (_tilesByAsset.TryGetValue(assetId, out var tile)) tile.SetAssetState(state);
     }
 
-    public BrowserViewMode ViewMode { get; private set; } = BrowserViewMode.Preview;
+    public BrowserViewMode ViewMode { get; private set; } = BrowserGridLayout.DefaultViewMode;
 
     /// <summary>Applies presentation in place without repopulating, querying, or touching Preview identity.</summary>
     public void SetViewMode(BrowserViewMode mode)

@@ -85,7 +85,7 @@ public sealed partial class BrowserTests
             pane.SetCardMode(mode);pane.SetPresentation(BrowserLayoutMode.Details);Layout();
             Assert.Same(snapshot,model.Assets);Assert.Equal(selection.Order(),model.SelectedAssetKeys.Order());
             var rows=pane.GetVisualDescendants().OfType<BrowserDetailsRow>().ToArray();Assert.InRange(rows.Length,1,32);
-            Assert.All(rows,r=>Assert.Equal(64,r.Height));Assert.Empty(pane.GetVisualDescendants().OfType<BrowserGridCard>());
+            Assert.All(rows,r=>Assert.Equal(78,r.Height));Assert.Empty(pane.GetVisualDescendants().OfType<BrowserGridCard>());
             pane.SetPresentation(BrowserLayoutMode.Grid);Layout();Assert.Equal(mode,pane.CardMode);
         }
         pane.SetPresentation(BrowserLayoutMode.Details);Layout();var list=pane.GetVisualDescendants().OfType<ListBox>().Single();
@@ -99,7 +99,7 @@ public sealed partial class BrowserTests
         Assert.True(viewer.Offset.X>0);
         var resized=pane.DetailsColumns.Select(c=>c.Id=="name" ? c with {Width=377} : c).ToArray();
         pane.ConfigureDetailsColumns(resized);Layout();
-        Assert.All(pane.GetVisualDescendants().OfType<BrowserDetailsRow>(),r=>Assert.Equal(resized.Where(c=>c.Visible).Sum(c=>c.Width),r.Width));
+        Assert.All(pane.GetVisualDescendants().OfType<BrowserDetailsRow>(),r=>Assert.Equal(resized.Where(c=>c.Visible).Sum(c=>c.Id=="preview" ? 134 : c.Width),r.Width));
         window.Close();model.Suspend();Assert.Equal(0,BrowserThumbnailCell.RetainedBitmaps);
     }
     [AvaloniaFact]

@@ -54,7 +54,7 @@ public sealed partial class BrowserTests
             pane.SetCardMode(mode); Layout();
             Assert.Same(originalSnapshot, model.Assets); Assert.Equal(assets[12].AssetId, model.SelectedAssetId);
             var card = list.GetVisualDescendants().OfType<BrowserGridCard>().First();
-            Assert.Equal(BrowserCardLayout.Height(mode), card.Height);
+            Assert.Equal(BrowserCardLayout.Height(mode, 224), card.Height);
             var filename = card.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.EndsWith(".jpg") == true);
             Assert.Equal(mode != BrowserCardMode.Preview, filename.IsVisible);
         }

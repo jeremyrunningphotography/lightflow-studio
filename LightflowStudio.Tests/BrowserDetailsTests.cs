@@ -200,6 +200,9 @@ public sealed class BrowserDetailsWpfTests(ITestOutputHelper output)
                 var first = model.Tiles[0];
                 var query = model.Query;
                 var watch = Stopwatch.StartNew();
+                Assert.True(window.BrowserInfoViewButton.IsChecked);
+                Assert.Equal((double)BrowserThumbnailSize.Large, window.BrowserThumbnailSizeSlider.Value);
+                Assert.Equal(224d, (double)window.Resources["BrowserTileWidth"]);
                 Assert.True(window.BrowserPreviewViewButton.IsEnabled);
                 Assert.True(window.BrowserInfoViewButton.IsEnabled);
                 Assert.True(window.BrowserHybridViewButton.IsEnabled);
@@ -215,6 +218,8 @@ public sealed class BrowserDetailsWpfTests(ITestOutputHelper output)
                 await Pump();
                 output.WriteLine($"Grid → Details, 10,000 assets: {watch.Elapsed.TotalMilliseconds:F1} ms");
                 var preview = window.BrowserDetailsColumns[0];
+                Assert.Equal(134d, preview.Width);
+                await AssertPreviewGeometry(120, 68, 78);
                 (int GridWidth, int Width, int Height, int RowHeight)[] geometry =
                     [(120, 72, 40, 50), (168, 98, 54, 64), (224, 120, 68, 78),
                      (288, 144, 82, 92), (384, 168, 96, 106), (512, 192, 110, 120)];

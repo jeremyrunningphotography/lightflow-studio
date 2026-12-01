@@ -138,8 +138,8 @@ public sealed class ShellTests
             var service=new TestSession();service.Pending.SetResult(new(StorageStartupStatus.Ready));
             var model=new ShellViewModel(service);var window=new ShellWindow(model,new BrowserLayout(Window:savedSize));
             window.Show();await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(()=>{},Avalonia.Threading.DispatcherPriority.Background);
-            Assert.Equal(savedSize?.Width ?? 1440,window.ClientSize.Width);
-            Assert.Equal(savedSize?.Height ?? 900,window.ClientSize.Height);
+            Assert.Equal(savedSize?.Width ?? 1800,window.ClientSize.Width);
+            Assert.Equal(savedSize?.Height ?? 1080,window.ClientSize.Height);
             Assert.Equal(WindowState.Normal,window.WindowState);
             window.Close();await model.CloseAsync();
         }

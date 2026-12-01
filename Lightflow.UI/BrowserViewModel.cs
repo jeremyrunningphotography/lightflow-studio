@@ -359,6 +359,7 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 root.Availability==MediaRootAvailability.Online ? "" : "Unavailable",root.PhysicalPath));
             var roots=MergeRoots(discovered,catalogNodes);
             var changed=!roots.SequenceEqual(Roots);
+            var reconnected = false;
             if(changed)Roots=roots;
             if(Location is { AbsolutePath: { } path } current)
             {
@@ -373,6 +374,7 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 else if(_unavailableVolume==path)
                 {
                     _unavailableVolume=null;
+                    reconnected = true;
                     Message="The volume is available again. Retry navigation or Refresh to check its contents.";
                     if(SelectedAssetId is not null)SourceMessage="Source availability needs rechecking. Retry selection or Refresh.";
                     changed=true;
@@ -382,7 +384,7 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 { Location=current with { Name=renamed.Name }; changed=true; }
             }
             if(changed)Notify();
-            if(changed && _unavailableVolume is null) await ReconcileUnwatchedFolderAsync();
+            if(reconnected) await ReconcileUnwatchedFolderAsync();
         }
         catch(OperationCanceledException)
         {

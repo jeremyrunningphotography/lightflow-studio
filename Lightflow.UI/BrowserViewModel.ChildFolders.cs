@@ -28,7 +28,9 @@ public sealed partial class BrowserViewModel
         var mount = Roots.Where(root => root.Section is BrowserLocationSection.Devices or BrowserLocationSection.Network &&
                 root.AbsolutePath is { } absolute && Under(path, absolute))
             .OrderByDescending(root => root.AbsolutePath!.Length).FirstOrDefault();
-        if (mount?.Section != BrowserLocationSection.Devices || hints.WatchChildFolders(path) is not { } source) return;
+        if (mount?.Section != BrowserLocationSection.Devices ||
+            (mount.AbsolutePath == "/" && Under(path, "/Volumes")) ||
+            hints.WatchChildFolders(path) is not { } source) return;
         var generation = _generation;
         _folderMonitor = new BrowserLocationMonitor(source, async token =>
         {

@@ -26,17 +26,33 @@ public sealed partial class BrowserViewModel
     {
         if (session is not IBrowserThumbnailSession previews || !IsAvailable || IsLoading || IsProvisional) return;
         var ids = visible.Concat(overscan).Distinct().Take(192).ToArray();
+        if (_thumbnails.Count == ids.Length && ids.All(IsCurrentPreview)) return;
         var prior = _thumbnailDemand;
         var demand = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token); _thumbnailDemand = demand;
         var token = demand.Token; var generation = ++_thumbnailGeneration; var scope = _generation; var epoch = _epoch;
-        bool Current() => generation == _thumbnailGeneration && scope == _generation && epoch == _epoch && !token.IsCancellationRequested;
+        var visibleRevision = VisibleOrderRevision;
+        bool Current() => generation == _thumbnailGeneration && scope == _generation && epoch == _epoch && visibleRevision == VisibleOrderRevision && !token.IsCancellationRequested;
         foreach (var id in _thumbnails.Keys.Except(ids).ToArray()) _thumbnails.Remove(id);
         foreach (var id in ids) if (!_thumbnails.ContainsKey(id)) _thumbnails[id] = new(id, null, "Loading");
         OnThumbnailChanged();
         try
         {
-            var first = await previews.DemandThumbnailsAsync(visible.Where(ids.Contains).Distinct().ToArray(), DerivedWorkPriority.Visible, token);
-            var second = await previews.DemandThumbnailsAsync(overscan.Where(id => ids.Contains(id) && !visible.Contains(id)).Distinct().ToArray(), DerivedWorkPriority.Normal, token);
+            var unresolved = ids.Where(id => !IsCurrentPreview(id)).ToArray();
+            if (unresolved.Length > 0)
+            {
+                var indexed = await previews.ReadThumbnailsAsync(unresolved, token).WaitAsync(token);
+                if (!Current()) return;
+                foreach (var (id, value) in indexed)
+                    if (ids.Contains(id)) _thumbnails[id] = value;
+                OnThumbnailChanged();
+            }
+            var pending = ids.Where(id => !IsCurrentPreview(id)).ToHashSet();
+            var visibleIds = visible.Where(pending.Contains).Distinct().ToArray();
+            var overscanIds = overscan.Where(id => pending.Contains(id) && !visible.Contains(id)).Distinct().ToArray();
+            var first = visibleIds.Length == 0 ? null :
+                await previews.DemandThumbnailsAsync(visibleIds, DerivedWorkPriority.Visible, token);
+            var second = overscanIds.Length == 0 ? null :
+                await previews.DemandThumbnailsAsync(overscanIds, DerivedWorkPriority.Normal, token);
             if (!Current()) { first?.Cancel(); second?.Cancel(); return; }
             prior?.Cancel(); prior?.Dispose(); prior = null;
             if (!ReferenceEquals(_thumbnailActivity, previews.ThumbnailActivity))
@@ -87,12 +103,17 @@ public sealed partial class BrowserViewModel
                     if (Current()) foreach (var result in batch.Results)
                             if (result.Outcome == DerivedWorkItemOutcome.SkippedUnavailable && _thumbnails.TryGetValue(result.AssetId, out var current))
                                 _thumbnails[result.AssetId] = current with { State = "Unavailable", Diagnostic = result.Diagnostic };
-                    if (Current()) OnThumbnailChanged();
+                    if (Current())
+                    {
+                        OnThumbnailChanged();
+                        if (batch.Results.Any(result => result.Metadata == DerivedWorkComponentOutcome.Succeeded))
+                            _ = ReadQueryIndexAsync(scope, _navigation?.Token ?? _lifetime.Token);
+                    }
                 }
                 finally { batch.ProgressChanged -= handler; }
             }
             if (first is not null) _ = Observe(first); if (second is not null) _ = Observe(second);
-            await Refresh();
+            if (first is not null || second is not null) await Refresh();
         }
         catch (OperationCanceledException) { }
         catch (Exception error)
@@ -101,6 +122,9 @@ public sealed partial class BrowserViewModel
         }
         finally { prior?.Cancel(); prior?.Dispose(); }
     }
+
+    private bool IsCurrentPreview(Guid id) =>
+        _thumbnails.TryGetValue(id, out var thumbnail) && thumbnail.IsCurrentForDemand;
 
     private async Task HydrateNavigationCacheAsync(IReadOnlyList<MediaAsset> assets, bool provisional, long generation, CancellationToken token)
     {

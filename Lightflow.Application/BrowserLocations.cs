@@ -34,3 +34,9 @@ public static class BrowserLocationMapping
             ? "" : path[(match.PhysicalPath.TrimEnd('/').Length + 1)..]);
     }
 }
+
+/// <summary>Optional, directory-name-only change hints for one verified local folder.</summary>
+public interface IBrowserChildFolderHints
+{
+    IBrowserLocationChangeSource? WatchChildFolders(string absolutePath);
+}

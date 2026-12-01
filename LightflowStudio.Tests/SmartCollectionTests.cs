@@ -168,8 +168,8 @@ public sealed class SmartCollectionTests : IAsyncLifetime
         grid.Populate([new(root, "photo.jpg", "PHOTO.JPG", "photo.jpg", false, new(MediaTypeCategory.StillImage), 1, DateTimeOffset.UtcNow),
             new(root, "video.mp4", "VIDEO.MP4", "video.mp4", false, new(MediaTypeCategory.Video), 1, DateTimeOffset.UtcNow)]);
         var query = new BrowserQueryIntent { Filters = [BrowserFilterPredicate.ForMediaType(MediaTypeCategory.Video), BrowserFilterPredicate.ForText(BrowserFilterField.Camera, "Missing")] };
-        Assert.Empty(BrowserQueryEngine.Apply(grid.Tiles, query.ToQuery()));
-        Assert.Single(BrowserQueryEngine.Apply(grid.Tiles, (query with { MatchMode = BrowserMatchMode.Any }).ToQuery()));
+        Assert.Empty(WindowsBrowserQuery.Apply(grid.Tiles, query.ToQuery()));
+        Assert.Single(WindowsBrowserQuery.Apply(grid.Tiles, (query with { MatchMode = BrowserMatchMode.Any }).ToQuery()));
         Assert.Equal(query.Serialize(), BrowserQueryIntent.Deserialize(query.Serialize()).Serialize());
         Assert.Throws<ArgumentException>(() => BrowserQueryIntent.Deserialize("{\"Version\":99}"));
         Assert.ThrowsAny<Exception>(() => BrowserQueryIntent.Deserialize("{\"Version\":1,\"Filters\":[{\"Field\":\"Unsupported\"}]}"));

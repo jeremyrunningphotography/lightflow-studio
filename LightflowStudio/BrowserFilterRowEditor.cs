@@ -39,7 +39,7 @@ internal sealed class BrowserFilterRowEditor : Grid
         ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         _field.VerticalAlignment = VerticalAlignment.Top;
         _initializing = true;
-        _field.ItemsSource = BrowserFilterDescriptors.All.Where(d => d.Field == field || (fieldAvailable(d.Field) && d.CanAuthor(_tiles))).ToArray();
+        _field.ItemsSource = BrowserFilterDescriptors.All.Where(d => d.Field == field || (fieldAvailable(d.Field) && d.CanAuthor(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()))).ToArray();
         _field.SelectedItem = BrowserFilterDescriptors.Get(field);
         _initializing = false;
         _field.DropDownOpened += (_, _) => RefreshFields();
@@ -59,7 +59,7 @@ internal sealed class BrowserFilterRowEditor : Grid
     private void RefreshFields()
     {
         var selected = Field; _initializing = true;
-        _field.ItemsSource = BrowserFilterDescriptors.All.Where(d => d.Field == selected || (_fieldAvailable(d.Field) && d.CanAuthor(_tiles))).ToArray();
+        _field.ItemsSource = BrowserFilterDescriptors.All.Where(d => d.Field == selected || (_fieldAvailable(d.Field) && d.CanAuthor(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()))).ToArray();
         _field.SelectedItem = BrowserFilterDescriptors.Get(selected); _initializing = false;
     }
     public void RefreshValues(IReadOnlyList<BrowserGridTile> tiles)
@@ -122,7 +122,7 @@ internal sealed class BrowserFilterRowEditor : Grid
     }
     private void BuildChoices()
     {
-        var choices = BrowserFilterDescriptors.Get(Field).Values(_tiles).Concat(_alternatives).Distinct().ToArray();
+        var choices = BrowserFilterDescriptors.Get(Field).Values(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()).Concat(_alternatives).Distinct().ToArray();
         var button = new ToggleButton { Style = (Style)FindResource("FilterValueToggleStyle") };
         var list = new StackPanel();
         var popup = new Popup { PlacementTarget = button, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
@@ -231,7 +231,7 @@ internal sealed class BrowserFilterRowEditor : Grid
         void Refresh()
         {
             synchronizing = true;
-            var values = (descriptor.Suggestions?.Invoke(_tiles) ?? descriptor.Values(_tiles))
+            var values = (descriptor.Suggestions?.Invoke(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()) ?? descriptor.Values(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()))
                 .Concat(entries.Where(e => e.Value is not null).Select(e => e.Value!)).Distinct().ToArray();
             foreach (var entry in entries)
             {
@@ -344,7 +344,7 @@ internal sealed class BrowserFilterRowEditor : Grid
         }
         void RefreshSuggestions()
         {
-            var values = (descriptor.Suggestions?.Invoke(_tiles) ?? descriptor.Values(_tiles)).Concat(_alternatives).Distinct().ToArray();
+            var values = (descriptor.Suggestions?.Invoke(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()) ?? descriptor.Values(_tiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray())).Concat(_alternatives).Distinct().ToArray();
             foreach (var editor in editors)
             {
                 editor.Suggestions.ItemsSource = new[] { new ValueSuggestion(null, descriptor.SuggestionsLabel) }

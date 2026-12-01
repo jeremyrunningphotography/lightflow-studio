@@ -21,7 +21,6 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
     private Guid? _catalogId;
     private IReadOnlyList<MediaRootInfo> _catalogRoots = [];
     private IReadOnlyList<BrowserRecursiveRoot> _recursiveRoots = [];
-    private bool? _hasSubfolders;
     private long _refreshGeneration;
     private HashSet<string> _liveVolumeMounts = new(StringComparer.Ordinal);
     private string? _unavailableVolume;
@@ -30,9 +29,9 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
     private readonly List<BrowserFolderNode> _back = [], _forward = [];
     public bool CanGoBack => _back.Count > 0;
     public bool CanGoForward => _forward.Count > 0;
-    public bool CanChangeRecursive => session is IBrowserDiscoverySession && Location?.RootId != Guid.Empty && Location is not null && !IsLoading && !IsProvisional && (Recursive || _hasSubfolders != false);
+    public bool CanChangeRecursive => session is IBrowserDiscoverySession && Location?.RootId != Guid.Empty && Location is not null && !IsLoading && ChildFolders != BrowserChildFolderState.Unavailable &&
+        (ChildFolders == BrowserChildFolderState.Present || (Recursive && (ChildFolders == BrowserChildFolderState.Empty || !IsProvisional)));
     public bool CanRefresh => _catalogId is not null;
-    public bool HasNoSubfolders => _hasSubfolders == false && !Recursive;
     private readonly BrowserGridSelection _selection = new();
     public IReadOnlyList<BrowserFolderNode> Roots { get; private set; } = [];
     public IReadOnlyList<MediaAsset> Assets { get; private set; } = [];
@@ -66,8 +65,9 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
         _lifetime.Cancel(); _lifetime.Dispose(); _lifetime = new();
         _navigation?.Cancel(); _selectionRead?.Cancel();
         _back.Clear(); _forward.Clear(); _observedVolumeMounts.Clear();
-        _recursiveRoots=[]; _hasSubfolders=null; Recursive=false;
-        _catalogId = null; IsAvailable = false; IsLoading = false; IsProvisional = false; Roots = []; Assets = []; Location = null;
+        _recursiveRoots=[]; StopFolderObservations(); ChildFolders=BrowserChildFolderState.Unknown; Recursive=false;
+        _catalogId = null; IsAvailable = false; IsLoading = false; IsProvisional = false; Roots = []; SetScopeAssets([]); Location = null;
+        Query = BrowserQuery.Default; QueryLocked = false; QueryEditorRevision++;
         _selection.Clear(); SourceMessage = "Select an asset to see its Catalog details."; Notify();
     }
     public async Task OpenAsync(Guid catalogId)
@@ -135,24 +135,26 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
         if (!refreshing && history && Location is { } prior && prior.Key != node.Key) { _back.Add(prior); _forward.Clear(); }
         _unavailableVolume=null;
         ClearThumbnailDemand();
-        Location=PresentedNode(node); IsLoading=true; IsProvisional=false; Recursive=IsRecursiveScope(node); _hasSubfolders=null;
-        if (!refreshing) { Assets=[]; _selection.Clear(); SourceMessage="Select an asset to see its Catalog details."; }
+        EnterQueryLocation(PresentedNode(node));
+        Location=PresentedNode(node); IsLoading=true; IsProvisional=false; Recursive=IsRecursiveScope(node); StopFolderObservations(); ChildFolders=BrowserChildFolderState.Unknown;
+        if (!refreshing) { SetScopeAssets([]); _selection.Clear(); SourceMessage="Select an asset to see its Catalog details."; }
         Message="Checking folder…"; Notify();
         try
         {
             if(node.AbsolutePath is { } missingMount && IsKnownUnmountedPath(missingMount))
-            { _unavailableVolume=missingMount; Message=VolumeUnavailableMessage; return; }
+            { _unavailableVolume=missingMount; ChildFolders=BrowserChildFolderState.Unavailable; Message=VolumeUnavailableMessage; return; }
             if (session is IBrowserCachedFolderSession cached && node.RootId != Guid.Empty)
             {
                 var known = await cached.ReadCachedBrowserFolderAsync(node.RootId, node.RelativeFolder, token).WaitAsync(token);
                 if (generation != _generation || token.IsCancellationRequested) return;
                 if (known.Assets.Count > 0)
                 {
-                    IsProvisional = true; Assets = known.Assets; Recursive = known.Recursive;
+                    IsProvisional = true; SetScopeAssets(known.Assets); Recursive = known.Recursive;
                     if (known.RecursiveRoots is { } scopes) _recursiveRoots = scopes;
                     Message = "Showing cached media · Checking for changes…";
                     using (var publication = ThumbnailPerformance.Measure("ui.assets.publish"))
                     { publication?.SetTag("provisional", true); publication?.SetTag("count", Assets.Count); Notify(); }
+                    _ = ReadQueryIndexAsync(generation, token);
                     await HydrateNavigationCacheAsync(known.Assets, provisional: true, generation, token);
                     if (generation != _generation || token.IsCancellationRequested) return;
                 }
@@ -162,11 +164,12 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 var listing = await locations.GetFoldersAsync(path, token, userInitiated: true).WaitAsync(token);
                 if (generation != _generation || token.IsCancellationRequested) return;
                 if (listing.Status != MediaFolderEnumerationStatus.Succeeded)
-                { if (!refreshing) { Assets=[]; _selection.Clear(); } Message = Unavailable(listing.Status); return; }
+                { ChildFolders=BrowserChildFolderState.Unavailable;
+                    if (!refreshing) { SetScopeAssets([]); _selection.Clear(); } Message = Unavailable(listing.Status); return; }
                 node = FileNode(new(path, node.Name, node.CanPrefetch, node.Section, node.Kind, node.Server));
                 Location = PresentedNode(node);
                 if (node.RootId == Guid.Empty && session is not IBrowserDiscoverySession)
-                { Assets=[]; _selection.Clear(); Message = "This folder is not cataloged. Folder navigation does not import files."; return; }
+                { SetScopeAssets([]); _selection.Clear(); Message = "This folder is not cataloged. Folder navigation does not import files."; return; }
             }
             var content = session is IBrowserDiscoverySession discovery
                 ? await discovery.DiscoverBrowserFolderAsync(node.AbsolutePath, node.RootId, node.RelativeFolder, token).WaitAsync(token)
@@ -174,8 +177,6 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
             node = node with { RootId = content.RootId, RelativeFolder = content.RelativeFolder };
             if (generation == _generation && !token.IsCancellationRequested) Location = PresentedNode(node);
             if(generation!=_generation || token.IsCancellationRequested) return;
-            var retainAssetId = refreshing || IsProvisional ? SelectedAssetId : null;
-            var retainedKeys = _selection.Snapshot();
             if(content.CatalogRoots is { } catalogRoots)_catalogRoots=catalogRoots;
             if(content.RecursiveRoots is { } scopeRoots)_recursiveRoots=scopeRoots;
             if (IsProvisional)
@@ -185,15 +186,9 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 await HydrateNavigationCacheAsync(content.Assets, provisional: false, generation, token);
                 if (generation != _generation || token.IsCancellationRequested) return;
             }
-            IsProvisional=false; Assets=content.Assets; Recursive=content.Recursive; _hasSubfolders=content.Folders.Count>0;
-            if (retainAssetId is not null && Assets.FirstOrDefault(asset => retainedKeys.Contains(asset.AssetId.ToString("D"))) is { } surviving)
-            {
-                await SelectAsync(surviving.AssetId);
-                if (generation != _generation || token.IsCancellationRequested) return;
-                _selection.Restore(retainedKeys.Intersect(Assets.Select(a => a.AssetId.ToString("D"))), null);
-                _selection.ResetAnchor();
-            }
-            else { _selection.Clear(); SourceMessage="Select an asset to see its Catalog details."; }
+            IsProvisional=false; SetScopeAssets(content.Assets); Recursive=content.Recursive; ChildFolders=FolderState(content.Status, content.Folders.Count);
+            ObserveCurrentFolder();
+            _ = ReadQueryIndexAsync(generation, token);
             if (generation != _generation || token.IsCancellationRequested) return;
             Message=content.Status!=MediaFolderEnumerationStatus.Succeeded ? Unavailable(content.Status) : "";
             if (content.Diagnostic is { Length: > 0 } diagnostic)
@@ -364,12 +359,14 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 root.Availability==MediaRootAvailability.Online ? "" : "Unavailable",root.PhysicalPath));
             var roots=MergeRoots(discovered,catalogNodes);
             var changed=!roots.SequenceEqual(Roots);
+            var reconnected = false;
             if(changed)Roots=roots;
             if(Location is { AbsolutePath: { } path } current)
             {
                 if(IsKnownUnmountedPath(path))
                 {
                     _navigation?.Cancel(); _generation++; _selectionRead?.Cancel(); _selectionGeneration++;
+                    StopFolderObservations(); ChildFolders=BrowserChildFolderState.Unavailable;
                     IsLoading=false; _unavailableVolume=path; Message=VolumeUnavailableMessage;
                     if(SelectedAssetId is not null)SourceMessage="Source unavailable. Reconnect its volume, then retry selection or Refresh. Catalog records are preserved.";
                     changed=true;
@@ -377,6 +374,7 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 else if(_unavailableVolume==path)
                 {
                     _unavailableVolume=null;
+                    reconnected = true;
                     Message="The volume is available again. Retry navigation or Refresh to check its contents.";
                     if(SelectedAssetId is not null)SourceMessage="Source availability needs rechecking. Retry selection or Refresh.";
                     changed=true;
@@ -386,6 +384,7 @@ public sealed partial class BrowserViewModel(IBrowserFolderSession session, IBro
                 { Location=current with { Name=renamed.Name }; changed=true; }
             }
             if(changed)Notify();
+            if(reconnected) await ReconcileUnwatchedFolderAsync();
         }
         catch(OperationCanceledException)
         {

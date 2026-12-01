@@ -77,8 +77,8 @@ public sealed class BrowserDetailsTests
         foreach (var descending in new[] { false, true })
         {
             var query = new BrowserQuery { SortMode = mode, SortDescending = descending };
-            var ordered = BrowserQueryEngine.Apply(tiles, query);
-            Assert.Equal(ordered, BrowserQueryEngine.Apply(tiles.Reverse().ToArray(), query));
+            var ordered = WindowsBrowserQuery.Apply(tiles, query);
+            Assert.Equal(ordered, WindowsBrowserQuery.Apply(tiles.Reverse().ToArray(), query));
             Assert.Equal(tiles.Skip(3), ordered.Skip(3));
         }
     }

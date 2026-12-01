@@ -39,7 +39,7 @@ public sealed class BrowserAspectRatioTests
                     System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
                 Assert.Equal(new MediaAspectRatio(decoded.PixelWidth, decoded.PixelHeight), metadata.Video!.SourceDisplayAspectRatio);
                 var tile = new BrowserGridTile(Entry(Guid.NewGuid()), 0);
-                tile.ApplyMetadata(BrowserQueryEngine.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options)));
+                tile.ApplyMetadata(WindowsBrowserQuery.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options)));
                 foreach (var adjustment in new[] { 0, 90, 180, 270 })
                 {
                     tile.ApplyVideoRotation(new(tile.AssetId!.Value, new(adjustment), adjustment));
@@ -70,7 +70,7 @@ public sealed class BrowserAspectRatioTests
         Assert.True(BrowserFilterPredicate.ForResolution(width, height).Matches(tile));
         var saved = BrowserQueryIntent.Deserialize(new BrowserQueryIntent { Filters = [filter] }.Serialize());
         Assert.Equal(filter, Assert.Single(saved.Filters));
-        Assert.Single(BrowserQueryEngine.Filter([tile], saved.ToQuery()));
+        Assert.Single(WindowsBrowserQuery.Filter([tile], saved.ToQuery()));
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed class BrowserAspectRatioTests
     {
         var metadata = new DerivedMediaMetadata(DerivedMediaKind.Image, "jpg", null, null, 1, null, null, null,
             new("jpg", 600, 400, 8, orientation, null, null, null, null));
-        var projection = BrowserQueryEngine.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options));
+        var projection = WindowsBrowserQuery.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options));
         Assert.Equal(new MediaAspectRatio(n, d), projection.SourceDisplayAspectRatio);
         var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(600, 400, 96, 96,
             System.Windows.Media.PixelFormats.Gray8, null, new byte[600 * 400], 600);
@@ -123,9 +123,9 @@ public sealed class BrowserAspectRatioTests
         var current = FfprobeMetadataNormalizer.Normalize(raw, 1).Metadata!;
         var legacy = current with { Video = current.Video! with { SourceDisplayAspectRatio = null } };
         var json = JsonSerializer.Serialize(legacy, DerivedMetadataJson.Options);
-        Assert.Null(BrowserQueryEngine.ExtractMetadata(json).SourceDisplayAspectRatio);
-        Assert.Equal(new MediaAspectRatio(9, 16), BrowserQueryEngine.ExtractMetadata(json, raw).SourceDisplayAspectRatio);
-        var presets = BrowserFilterDescriptors.Values(BrowserFilterField.AspectRatio, []).ToArray();
+        Assert.Null(WindowsBrowserQuery.ExtractMetadata(json).SourceDisplayAspectRatio);
+        Assert.Equal(new MediaAspectRatio(9, 16), WindowsBrowserQuery.ExtractMetadata(json, raw).SourceDisplayAspectRatio);
+        var presets = WindowsBrowserQuery.Values(BrowserFilterField.AspectRatio, []).ToArray();
         Assert.Equal(new[] { "16:9", "9:16", "4:3", "3:2", "1:1", "21:9" }, presets.Select(BrowserFilterDescriptors.ValueLabel));
         Assert.Equal(BrowserFilterPredicate.ForAspectRatio(21, 9), BrowserFilterPredicate.ForAspectRatio(7, 3));
         Assert.NotEqual(new MediaAspectRatio(21, 9), new MediaAspectRatio(2560, 1080));
@@ -136,7 +136,7 @@ public sealed class BrowserAspectRatioTests
     {
         var tile = new BrowserGridTile(Entry(Guid.NewGuid()), 0);
         var metadata = FfprobeMetadataNormalizer.Normalize(Probe(width, height, rotation), 1).Metadata;
-        tile.ApplyMetadata(BrowserQueryEngine.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options)));
+        tile.ApplyMetadata(WindowsBrowserQuery.ExtractMetadata(JsonSerializer.Serialize(metadata, DerivedMetadataJson.Options)));
         return tile;
     }
     internal static string Probe(int width, int height, int rotation) => $$"""

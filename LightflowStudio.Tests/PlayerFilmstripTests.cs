@@ -34,7 +34,7 @@ public sealed class BrowserReviewSetTests
     public void Capture_UsesExistingSearchFilterAndManualCollectionOrder()
     {
         var tiles = new[] { Tile("keep-z.mp4"), Tile("other.mp4"), Tile("keep-a.jpg", MediaTypeCategory.StillImage), Tile("keep-b.mp4") };
-        var ordered = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SearchText = "keep", SortMode = BrowserSortMode.Manual,
+        var ordered = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SearchText = "keep", SortMode = BrowserSortMode.Manual,
             Filters = [BrowserFilterPredicate.ForMediaType(MediaTypeCategory.Video)] });
         var review = BrowserPlayerReviewSet.Capture(ordered, Asset(ordered[0]));
         Assert.Equal(new[] { "keep-z.mp4", "keep-b.mp4" }, review.Items.Select(item => item.Asset.Name));

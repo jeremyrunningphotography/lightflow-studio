@@ -4,7 +4,7 @@ using LightflowStudio;
 namespace Lightflow.Platform.MacOS;
 
 /// <summary>Native location discovery only. No Catalog, probe, mapping or ingestion effects.</summary>
-public sealed class MacBrowserLocationProvider : IBrowserLocationProvider
+public sealed class MacBrowserLocationProvider : IBrowserLocationProvider, IBrowserChildFolderHints
 {
     private readonly SemaphoreSlim _enumeration = new(2, 2), _navigation = new(2, 2), _mounts = new(1, 1);
     public async Task<IReadOnlyList<BrowserFileLocation>> GetLocationsAsync(CancellationToken token)
@@ -51,5 +51,32 @@ public sealed class MacBrowserLocationProvider : IBrowserLocationProvider
         catch (IOException) { return new(MediaFolderEnumerationStatus.FolderUnavailable, []); }
         catch (ArgumentException) { return new(MediaFolderEnumerationStatus.InvalidPath, []); }
         finally { lane.Release(); }
+    }
+
+    public IBrowserLocationChangeSource? WatchChildFolders(string absolutePath)
+    {
+        try { return new ChildFolderHints(absolutePath); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        { return null; }
+    }
+
+    private sealed class ChildFolderHints : IBrowserLocationChangeSource
+    {
+        private readonly FileSystemWatcher _watcher;
+        public event Action? Changed;
+
+        public ChildFolderHints(string path)
+        {
+            _watcher = new FileSystemWatcher(path) { NotifyFilter = NotifyFilters.DirectoryName };
+            _watcher.Created += OnChange;
+            _watcher.Deleted += OnChange;
+            _watcher.Renamed += OnChange;
+            _watcher.Error += (_, _) => Changed?.Invoke();
+            try { _watcher.EnableRaisingEvents = true; }
+            catch { _watcher.Dispose(); throw; }
+        }
+
+        private void OnChange(object sender, FileSystemEventArgs args) => Changed?.Invoke();
+        public void Dispose() => _watcher.Dispose();
     }
 }

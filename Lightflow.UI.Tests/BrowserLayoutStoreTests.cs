@@ -1,11 +1,42 @@
 using Lightflow.Desktop.MacOS;
 using Lightflow.UI;
+using LightflowStudio;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace Lightflow.UI.Tests;
 
 public sealed class BrowserLayoutStoreTests
 {
+    [Fact]
+    public void MalformedQueryDoesNotDiscardTheRestOfTheProfile()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "lf058-layout-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var bookmark = new BrowserLocationBookmark(Guid.NewGuid(), Guid.NewGuid(), "folder", "/fixture/folder");
+            var query = new BrowserQuery { SearchText = "some asset", SortMode = BrowserSortMode.FileSize };
+            BrowserLayoutStore.Save(root, new BrowserLayout(310, 390, true, LastLocation: bookmark)
+            {
+                QueryContinuation = new(1, bookmark, query, true)
+            });
+            var loaded = BrowserLayoutStore.Load(root);
+            Assert.Equal(query.SearchText, loaded.QueryContinuation?.Query.SearchText);
+            Assert.True(loaded.QueryContinuation?.Locked);
+            var file = Path.Combine(root, "browser-layout.json");
+            var doc = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            doc["QueryContinuation"] = "invalid";
+            File.WriteAllText(file, doc.ToJsonString());
+            loaded = BrowserLayoutStore.Load(root);
+            Assert.Equal(bookmark, loaded.LastLocation);
+            Assert.True(loaded.RightOpen);
+            Assert.Equal(310, loaded.NavigationWidth);
+            Assert.Null(loaded.QueryContinuation);
+            Assert.NotNull(loaded.QueryRecovery);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void RestartRestoresProportionsAndHiddenPanelAndBadPreferencesCannotBlockStartup()
     {

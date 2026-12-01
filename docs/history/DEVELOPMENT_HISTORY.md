@@ -231,3 +231,12 @@ dimensions, and the Mac work aligned the slider styling and corrected ambiguous
 selection feedback. Both packaged implementations reached owner acceptance.
 Query refinement and fuller metadata remained separate work.
 [H057](SOURCES.md#h057--unified-browser-thumbnail-sizing)
+
+### December 1 accepted checkpoint: shared Browser queries
+
+**AI-authored continuation.** #484 moved Browser query semantics into the
+Application layer. The same rules now evaluate search, filter choices and
+stable ordering across the two desktops. Catalog identity and source-matched
+Preview facts support query projection, while each host keeps its own
+presentation and selection policies. Browser status and deferred Mac metadata
+remain separate milestones. [H059](SOURCES.md#h059--browser-query-parity)

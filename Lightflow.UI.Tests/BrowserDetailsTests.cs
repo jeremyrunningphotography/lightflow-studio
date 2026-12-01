@@ -14,6 +14,63 @@ namespace Lightflow.UI.Tests;
 public sealed partial class BrowserTests
 {
     [AvaloniaFact]
+    public async Task ExplicitSortKeepsViewportAndPresentationSwitchRevealsSelectionWithoutStealingFocus()
+    {
+        var service = new FakeBrowser();
+        var model = new BrowserViewModel(service);
+        await model.OpenAsync(service.CatalogId);
+        var load = model.NavigateAsync(model.Roots[0]);
+        var assets = Enumerable.Range(0, 320).Select(index => Asset(service.RootId, $"{index:D3}.jpg")).ToArray();
+        service.Folders[""].SetResult(new(service.RootId, "", false, MediaFolderEnumerationStatus.Succeeded, [], assets));
+        await load;
+        var pane = new BrowserPane(model);
+        var window = new Window { Content = pane, Width = 1440, Height = 800 };
+        LightflowTheme.Apply(window);
+        window.Show();
+        void Layout() { window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); }
+        try
+        {
+            Layout();
+            var list = pane.GetVisualDescendants().OfType<ListBox>().Single();
+            ScrollViewer Scroll() => list.GetVisualDescendants().OfType<ScrollViewer>().First();
+            var search = pane.GetVisualDescendants().OfType<TextBox>().Single(box =>
+                Avalonia.Automation.AutomationProperties.GetName(box) == "Search media");
+            var selected = assets[^2].AssetId;
+            await model.SelectGridAsync(selected, toggle: true);
+            search.Focus();
+            pane.SetPresentation(BrowserLayoutMode.Details);
+            Layout();
+            Assert.True(search.IsFocused);
+            Assert.Contains(list.GetVisualDescendants().OfType<BrowserDetailsRow>(), row => row.AssetId == selected);
+            Scroll().Offset = new Vector(0, 1170);
+            Layout();
+            var position = Scroll().Offset.Y;
+            var header = pane.GetVisualDescendants().OfType<Button>().Single(button =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "BrowserDetailsHeader-name");
+            header.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Layout();
+            Assert.True(model.Query.SortDescending);
+            Assert.Equal(position, Scroll().Offset.Y, 0);
+            Assert.True(model.IsAssetSelected(selected));
+            pane.SetPresentation(BrowserLayoutMode.Grid);
+            Layout();
+            Assert.True(search.IsFocused);
+            Assert.Contains(list.GetVisualDescendants().OfType<BrowserGridCard>(), card => card.AssetId == selected);
+            var direction = pane.GetVisualDescendants().OfType<Button>().Single(button =>
+                Equals(ToolTip.GetTip(button), "Sort descending (click to reverse)"));
+            Scroll().Offset = new Vector(0, 1170);
+            Layout();
+            position = Scroll().Offset.Y;
+            direction.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Layout();
+            Assert.Equal(position, Scroll().Offset.Y, 0);
+            Assert.Equal("Sort ascending (click to reverse)", ToolTip.GetTip(direction));
+            Assert.True(model.IsAssetSelected(selected));
+        }
+        finally { window.Close(); model.Suspend(); }
+    }
+
+    [AvaloniaFact]
     public async Task DetailsSwitchesWithoutRequeryAndKeepsMultiselectionKeyboardAndBoundedRealization()
     {
         var service=new FakeBrowser();var model=new BrowserViewModel(service);await model.OpenAsync(service.CatalogId);
@@ -67,18 +124,23 @@ public sealed partial class BrowserTests
     [AvaloniaFact]
     public void HeaderRightClickAndKeyboardGripKeepColumnConfigurationReachable()
     {
-        var pane=new BrowserPane(new BrowserViewModel(new FakeBrowser()));
+        var model=new BrowserViewModel(new FakeBrowser());
+        var pane=new BrowserPane(model);
         var window=new Window {Content=pane,Width=1440,Height=800};LightflowTheme.Apply(window);window.Show();
         pane.SetPresentation(BrowserLayoutMode.Details);window.UpdateLayout();Dispatcher.UIThread.RunJobs();window.UpdateLayout();
-        var header=pane.GetVisualDescendants().OfType<Button>().Single(b=>b.Content?.ToString()=="Name");
+        var header=pane.GetVisualDescendants().OfType<Button>().Single(b=>Avalonia.Automation.AutomationProperties.GetAutomationId(b)=="BrowserDetailsHeader-name");
         var position=header.TranslatePoint(new Point(20,10),window)!.Value;
         window.MouseDown(position,MouseButton.Right);window.MouseUp(position,MouseButton.Right);Dispatcher.UIThread.RunJobs();
         Assert.NotNull(header.ContextMenu);Assert.True(header.ContextMenu!.IsOpen);
         header.ContextMenu.Close();header.Focus();
         header.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.Enter});
+        Assert.True(model.Query.SortDescending);
+        Assert.False(header.ContextMenu.IsOpen);
+        header.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.F10,KeyModifiers=KeyModifiers.Shift});
         Assert.True(header.ContextMenu.IsOpen);header.ContextMenu.Close();
         header.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-        Assert.True(header.ContextMenu.IsOpen);header.ContextMenu.Close();
+        Assert.False(model.Query.SortDescending);
+        Assert.False(header.ContextMenu.IsOpen);
         var grip=pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().Single(t=>Avalonia.Automation.AutomationProperties.GetName(t)=="Resize Name");
         grip.Focus();grip.RaiseEvent(new KeyEventArgs {RoutedEvent=InputElement.KeyDownEvent,Key=Key.Right});
         Assert.Equal(248,pane.DetailsColumns.Single(c=>c.Id=="name").Width);
@@ -110,7 +172,7 @@ public sealed partial class BrowserTests
         await model.OpenAsync(service.CatalogId);
         Assert.Empty(service.Folders);Assert.Equal(0,service.Demands);
         if(unavailable) {Assert.Null(model.Location);Assert.Empty(model.Assets);Assert.Contains("unavailable",model.Message);}
-        else {Assert.Equal("sub",model.Location!.RelativeFolder);Assert.Same(assets,model.Assets);Assert.True(model.IsProvisional);Assert.Contains("Refresh",model.Message);}
+        else {Assert.Equal("sub",model.Location!.RelativeFolder);Assert.Equal(assets,model.Assets);Assert.True(model.IsProvisional);Assert.Contains("Refresh",model.Message);}
         Assert.All(locations.Requests,r=>Assert.False(r.UserInitiated));model.Suspend();
     }
 

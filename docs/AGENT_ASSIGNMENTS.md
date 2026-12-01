@@ -17,6 +17,8 @@ this assignment does not maintain that workspace or its records.
 
 | Number | Agent ID | Short description | GitHub references | Assignment status |
 | --- | --- | --- | --- | --- |
+| 059 | LF-WIN-TST-059 | Browser Query Parity Qualification | [Issue #484](https://github.com/jeremyrunningphotography/lightflow-studio/issues/484), parent #480 | Independent DARKMATTER qualification and Windows owner acceptance recorded. Delivery completes after normal merge and required CI. |
+| 058 | LF-MAC-DEV-058 | Search, Filtering and Sorting Parity | [Issue #484](https://github.com/jeremyrunningphotography/lightflow-studio/issues/484), parent #480 | Mac I06 accepted with documented limitations. Implementation complete. Delivery completes after normal merge and required CI. |
 | 057 | LF-WIN-DEV-057 | Windows Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | Implementation and qualification complete, owner 26/26 PASS. Delivery Done after normal merge and required CI |
 | 056 | LF-MAC-DEV-056 | Unified Browser Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | Mac contribution complete, owner I03 PASS. Delivery Done after normal merge and required CI |
 | 055 | LF-MAC-RES-055 | Post-1.1 Reconciliation | #489, #480, #509 | Done; owner accepted GREEN reconciliation and Mac baseline 8/8 |

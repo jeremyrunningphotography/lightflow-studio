@@ -42,6 +42,7 @@ public sealed partial class BrowserPane
             var target=drag.Started ? drag.Target : null;
             CancelColumnDrag();
             if(target is {Valid:true})ConfigureDetailsColumns(BrowserColumnReorder.Move(_columns,id,target.Boundary),NavigationMethod.Pointer);
+            else if(!drag.Started && new Rect(label.Bounds.Size).Contains(e.GetPosition(label))) SortDetails(id);
             e.Handled=true;
         },RoutingStrategies.Tunnel);
         label.PointerCaptureLost+=(_,_)=> {if(_columnDrag?.Header==label)CancelColumnDrag();};

@@ -27,15 +27,22 @@ public sealed partial class BrowserPane
     private int PresentationColumns => _presentation==BrowserLayoutMode.Details ? 1 : _cardColumns;
     private double PresentationRowHeight => _presentation==BrowserLayoutMode.Details ? BrowserThumbnailSizing.Details(_thumbnailSize).RowHeight : BrowserCardLayout.Height(_cardMode, _cardWidth)+BrowserCardLayout.Gap;
 
-    private Control CreateLayoutControls()
+    private StackPanel CreateLayoutControls()
     {
-        var group=new StackPanel { Orientation=Orientation.Horizontal,Spacing=1 };
+        var group=new StackPanel { Orientation=Orientation.Horizontal };
         foreach(var mode in Enum.GetValues<BrowserLayoutMode>())
         {
-            var button=new ToggleButton { Classes={"lf-grid-mode"},Width=32,Height=28 };
-            button.Content=new Avalonia.Controls.Shapes.Path { Width=16,Height=16,Stretch=Stretch.Uniform,
-                Stroke=new SolidColorBrush(Color.Parse("#AAB2BF")),StrokeThickness=1.5,
-                Data=Geometry.Parse(mode==BrowserLayoutMode.Grid ? "M1,1 L6,1 L6,6 L1,6 Z M10,1 L15,1 L15,6 L10,6 Z M1,10 L6,10 L6,15 L1,15 Z M10,10 L15,10 L15,15 L10,15 Z" : "M1,2 L4,2 M7,2 L15,2 M1,8 L4,8 M7,8 L15,8 M1,14 L4,14 M7,14 L15,14") };
+            var button=new ToggleButton { Classes={"browser-segment"},Width=36,Height=32,
+                BorderThickness=mode == BrowserLayoutMode.Grid ? new Thickness(0,0,1,0) : new Thickness(0) };
+            var glyph = new Avalonia.Controls.Shapes.Path
+            {
+                Width = 16, Height = 16, Stretch = Stretch.Uniform, IsHitTestVisible = false,
+                Data = Geometry.Parse(mode == BrowserLayoutMode.Grid
+                    ? "M0,0 H6 V6 H0 Z M10,0 H16 V6 H10 Z M0,10 H6 V16 H0 Z M10,10 H16 V16 H10 Z"
+                    : "M0,1 H4 V5 H0 Z M6,2 H16 V4 H6 Z M0,7 H4 V11 H0 Z M6,8 H16 V10 H6 Z M0,13 H4 V17 H0 Z M6,14 H16 V16 H6 Z")
+            };
+            glyph.Bind(Avalonia.Controls.Shapes.Shape.FillProperty, new Avalonia.Data.Binding(nameof(Foreground)) { Source = button });
+            button.Content = glyph;
             AutomationProperties.SetName(button,$"{mode} layout"); AutomationProperties.SetAutomationId(button,$"Browser{mode}LayoutButton");
             ToolTip.SetTip(button,$"{mode} view");button.Click+=(_,_)=>SetPresentation(mode);
             _layoutButtons[mode]=button;group.Children.Add(button);
@@ -88,12 +95,14 @@ public sealed partial class BrowserPane
     public void SetPresentation(BrowserLayoutMode mode,bool persist=true)
     {
         if(!Enum.IsDefined(mode))throw new ArgumentOutOfRangeException(nameof(mode));
+        var presentationChanged = mode != _presentation;
         CancelColumnDrag();
         var revision=++_presentationRevision; var snapshot=_model.Assets; var epoch=_model.Epoch;
         var focus=_assets.IsKeyboardFocusWithin;
         var top=AssetScroll is { } old ? (int)(old.Offset.Y/PresentationRowHeight)*PresentationColumns : 0;
         var anchor=_model.Assets.ElementAtOrDefault(top)?.AssetId;
         _presentation=mode;
+        LightflowTheme.State(_assets, "browser-grid-rows", mode == BrowserLayoutMode.Grid);
         _headerScroll.IsVisible=mode==BrowserLayoutMode.Details;
         _assets.Padding=mode==BrowserLayoutMode.Details ? new Thickness(0) : new Thickness(7);
         ScrollViewer.SetHorizontalScrollBarVisibility(_assets,mode==BrowserLayoutMode.Details ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled);
@@ -110,10 +119,45 @@ public sealed partial class BrowserPane
             if(revision!=_presentationRevision || epoch!=_model.Epoch || !ReferenceEquals(snapshot,_model.Assets))return;
             var index=anchor is { } id ? IndexOfAsset(id) : 0;
             if(index>=0 && AssetScroll is { } scroll)scroll.Offset=new Vector(0,index/PresentationColumns*PresentationRowHeight);
-            if(focus)KeepCardVisible(true);
+            if (presentationChanged)
+                RevealSelectionAfterPresentation(focus);
+            else if (focus)
+                KeepCardVisible(true);
             QueueViewport();
         },DispatcherPriority.Loaded);
         if(persist)SavePresentation();
+    }
+    private void RevealSelectionAfterPresentation(bool restoreFocus)
+    {
+        var primary = _focusedCard is { } focused && _model.IsAssetSelected(focused) ? focused : _model.SelectedAssetId;
+        var selectedRows = _model.SelectedAssetKeys.Select(key => IndexOfAsset(Guid.Parse(key)))
+            .Where(index => index >= 0).Select(index => index / PresentationColumns).ToArray();
+        var scroll = AssetScroll;
+        if (selectedRows.Length > 0 && scroll is not null && scroll.Viewport.Height > 0)
+        {
+            var viewport = scroll.Viewport.Height;
+            var top = selectedRows.Min() * PresentationRowHeight;
+            var bottom = (selectedRows.Max() + 1) * PresentationRowHeight;
+            if (bottom - top > viewport && primary is { } id)
+            {
+                top = IndexOfAsset(id) / PresentationColumns * PresentationRowHeight;
+                bottom = top + PresentationRowHeight;
+            }
+            var offset = scroll.Offset.Y;
+            if (top < offset || bottom > offset + viewport)
+                scroll.Offset = new Vector(scroll.Offset.X, top < offset ? top : Math.Max(top, bottom - viewport));
+        }
+        if (restoreFocus && primary is { } target)
+        {
+            _focusedCard = target;
+            var revision = _presentationRevision;
+            Dispatcher.UIThread.Post(() =>
+            {
+                var currentFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+                if (revision == _presentationRevision && (currentFocus is null || _assets.IsKeyboardFocusWithin))
+                    FocusRealizedAsset(target);
+            }, DispatcherPriority.Loaded);
+        }
     }
     private void SavePresentation()
     {
@@ -152,7 +196,7 @@ public sealed partial class BrowserPane
             var label=Action(BrowserDetailsLayout.Columns.Single(c=>c.Id==column.Id).Title);
             label.Classes.Add("details-header");label.CornerRadius=new CornerRadius(0);label.BorderThickness=new Thickness(0,0,1,1);
             label.HorizontalAlignment=HorizontalAlignment.Stretch;label.HorizontalContentAlignment=HorizontalAlignment.Left;label.Padding=new Thickness(8,6,4,6);label.FontSize=12;
-            ToolTip.SetTip(label,"Drag to reorder. Right-click to choose columns. Sorting will be available with Browser sorting.");
+            ToolTip.SetTip(label,"Drag to reorder. Right-click to choose columns. Click a sortable column to sort.");
             AutomationProperties.SetAutomationId(label,"BrowserDetailsHeader-"+column.Id);
             label.Tag=column.Id;
             ScrollViewer.SetBringIntoViewOnFocusChange(label,false);
@@ -161,15 +205,26 @@ public sealed partial class BrowserPane
             var menu=new ContextMenu();
             foreach(var definition in BrowserDetailsLayout.Columns)
             {
-                var item=new MenuItem { Header=(_columns.Single(c=>c.Id==definition.Id).Visible ? "✓  " : "    ")+definition.Title };
-                item.Click+=(_,_)=> { var current=_columns.Single(c=>c.Id==definition.Id); if(current.Visible && _columns.Count(c=>c.Visible)==1)return; ConfigureDetailsColumns(_columns.Select(c=>c.Id==definition.Id ? c with { Visible=!c.Visible } : c).ToArray()); };
+                var current = _columns.Single(c => c.Id == definition.Id);
+                var item = new MenuItem
+                {
+                    Header = definition.Title,
+                    ToggleType = MenuItemToggleType.CheckBox,
+                    IsChecked = current.Visible,
+                    IsEnabled = !current.Visible || _columns.Count(c => c.Visible) > 1,
+                    Classes = { "browser-column-picker-item" }
+                };
+                item.Click += (_, _) => ConfigureDetailsColumns(_columns.Select(c =>
+                    c.Id == definition.Id ? c with { Visible = !c.Visible } : c).ToArray());
                 menu.Items.Add(item);
             }
             label.ContextMenu=menu;
-            label.Click+=(_,_)=>menu.Open(label); // Semantic accessibility Invoke; pointer drag is handled above.
+            label.Click+=(_,_)=> { if(DetailsSortField(column.Id) is not null) SortDetails(column.Id); else menu.Open(label); };
             label.AddHandler(KeyDownEvent,(_,e)=>
             {
-                if(e.Key is Key.Enter or Key.Space or Key.Apps || (e.Key==Key.F10 && e.KeyModifiers==KeyModifiers.Shift))
+                if(e.Key is Key.Enter or Key.Space && e.KeyModifiers==KeyModifiers.None && DetailsSortField(column.Id) is not null)
+                { SortDetails(column.Id);e.Handled=true; }
+                else if(e.Key is Key.Apps || (e.Key==Key.F10 && e.KeyModifiers==KeyModifiers.Shift))
                 { menu.Open(label);e.Handled=true; }
             },Avalonia.Interactivity.RoutingStrategies.Tunnel);
             header.Children.Add(label);
@@ -177,7 +232,7 @@ public sealed partial class BrowserPane
             grip.Template=new FuncControlTemplate<Thumb>((_,_)=>new Border {Background=Brushes.Transparent});
             ScrollViewer.SetBringIntoViewOnFocusChange(grip,false);
             grip.GotFocus+=(_,e)=> {if(e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional)RevealHeader(column.Id);};
-            AutomationProperties.SetName(grip,$"Resize {label.Content}");
+            AutomationProperties.SetName(grip,$"Resize {BrowserDetailsLayout.Columns.Single(c=>c.Id==column.Id).Title}");
             AutomationProperties.SetAutomationId(grip,"BrowserDetailsResize-"+column.Id);
             grip.AddHandler(PointerPressedEvent,(_,_)=>grip.Focus(NavigationMethod.Pointer),Avalonia.Interactivity.RoutingStrategies.Tunnel);
             grip.DragDelta+=(_,e)=>ResizeColumn(column.Id,e.Vector.X);grip.DragCompleted+=(_,_)=>SavePresentation();
@@ -187,5 +242,6 @@ public sealed partial class BrowserPane
         _detailsHeaders.Width=visible.Sum(c=>c.Width);
         Grid.SetColumnSpan(_columnDropIndicator,Math.Max(1,visible.Length));
         _detailsHeaders.Children.Add(_columnDropIndicator);
+        UpdateDetailsSortLabels();
     }
 }

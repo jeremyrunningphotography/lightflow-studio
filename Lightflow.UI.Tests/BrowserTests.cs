@@ -255,7 +255,7 @@ public sealed partial class BrowserTests
         Assert.True(splitters[1].IsVisible); Assert.True(grid.ColumnDefinitions[4].ActualWidth>=200);
         window.Width=1120; window.Height=720; window.UpdateLayout();
         Assert.True(grid.ColumnDefinitions[0].ActualWidth>=180); Assert.True(grid.ColumnDefinitions[2].ActualWidth>=340);
-        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(); Assert.True(address.Bounds.Width>=70);
+        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path"); Assert.True(address.Bounds.Width>=70);
         Assert.Equal(asset.AssetId,model.SelectedAssetId);
         window.Close(); model.Suspend();
         var restored=new BrowserPane(model,saved); Assert.Equal(saved.NavigationWidth,((Grid)restored.Content!).ColumnDefinitions[0].Width.Value,5);
@@ -273,9 +273,23 @@ public sealed partial class BrowserTests
         service.Folders[""].SetResult(new(service.RootId,"",false,MediaFolderEnumerationStatus.Succeeded,[],assets)); await load;
         service.Source.SetResult(true); await model.SelectAsync(assets[0].AssetId);
         window.UpdateLayout(); var pane=window.Browser!;
-        var address=pane.GetVisualDescendants().OfType<TextBox>().Single();
+        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         var list=pane.GetVisualDescendants().OfType<ListBox>().Single();
         Assert.True(list.Bounds.Height>pane.Bounds.Height-180);
+        var subfolders = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Include Subfolders");
+        var grid = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "BrowserGridLayoutButton");
+        var video = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Toggle Video media type");
+        var images = pane.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(button =>
+            Avalonia.Automation.AutomationProperties.GetName(button) == "Toggle Images media type");
+        var search = pane.GetVisualDescendants().OfType<TextBox>().Single(box =>
+            Avalonia.Automation.AutomationProperties.GetName(box) == "Search media");
+        Assert.InRange(Math.Abs(address.TranslatePoint(default,pane)!.Value.Y - subfolders.TranslatePoint(default,pane)!.Value.Y), 0, 4);
+        Assert.Equal(grid.TranslatePoint(default,pane)!.Value.Y, video.TranslatePoint(default,pane)!.Value.Y, 0);
+        Assert.True(video.TranslatePoint(default,pane)!.Value.X < search.TranslatePoint(default,pane)!.Value.X);
+        Assert.Same(images.Parent, video.Parent);
         Assert.True(address.TranslatePoint(default,list)!.Value.Y<0);
         var before=pane.Bounds.Height;
         window.Height+=100;
@@ -387,7 +401,7 @@ public sealed partial class BrowserTests
         var service=new FakeBrowser();var model=new BrowserViewModel(service,new FakeLocations());
         await model.OpenAsync(service.CatalogId);
         var pane=new BrowserPane(model);var window=new Window {Content=pane,Width=1440,Height=900};window.Show();
-        var address=pane.GetVisualDescendants().OfType<TextBox>().Single();
+        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         var first=model.GoPathAsync("/task/Media");
         var asset=Asset(service.RootId,"one.png");
         service.Folders[""].SetResult(new(service.RootId,"",false,MediaFolderEnumerationStatus.Succeeded,[],[asset]));await first;
@@ -414,7 +428,7 @@ public sealed partial class BrowserTests
         var service=new FakeShellBrowser();var shell=new ShellViewModel(service,new FakeLocations());
         var window=new ShellWindow(shell);window.Show();
         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(()=>{},Avalonia.Threading.DispatcherPriority.Background);
-        var pane=window.Browser!;var address=pane.GetVisualDescendants().OfType<TextBox>().Single();
+        var pane=window.Browser!;var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         var primary=OperatingSystem.IsMacOS() ? Avalonia.Input.KeyModifiers.Meta : Avalonia.Input.KeyModifiers.Control;
         void Key(Avalonia.Input.Key key,Avalonia.Input.KeyModifiers modifiers)=>
             address.RaiseEvent(new Avalonia.Input.KeyEventArgs {RoutedEvent=Avalonia.Input.InputElement.KeyDownEvent,Key=key,KeyModifiers=modifiers});
@@ -442,7 +456,7 @@ public sealed partial class BrowserTests
     {
         var service=new FakeBrowser();var model=new BrowserViewModel(service,new FakeLocations());await model.OpenAsync(service.CatalogId);
         var pane=new BrowserPane(model);var window=new Window {Content=pane,Width=1440,Height=900};window.Show();
-        var address=pane.GetVisualDescendants().OfType<TextBox>().Single();
+        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         Button ButtonNamed(string name)=>pane.GetVisualDescendants().OfType<Button>().Single(b=>Avalonia.Automation.AutomationProperties.GetName(b)==name);
         void Click(string name)=>ButtonNamed(name).RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         await model.GoPathAsync("/first");await model.GoPathAsync("/second/child");
@@ -462,7 +476,7 @@ public sealed partial class BrowserTests
         var load=model.GoPathAsync("/task/Media");var a=Asset(service.RootId,"a.png");var b=Asset(service.RootId,"b.png");
         service.Folders[""].SetResult(new(service.RootId,"",false,MediaFolderEnumerationStatus.Succeeded,[],[a,b]));await load;service.Source.SetResult(true);
         var pane=new BrowserPane(model,new BrowserLayout(RightOpen:true));var window=new Window {Content=pane,Width=1440,Height=900};LightflowTheme.Apply(window);window.Show();window.UpdateLayout();
-        var address=pane.GetVisualDescendants().OfType<TextBox>().Single();
+        var address=pane.GetVisualDescendants().OfType<TextBox>().Single(box=>Avalonia.Automation.AutomationProperties.GetName(box)=="Current folder path");
         var go=pane.GetVisualDescendants().OfType<Button>().Single(c=>Avalonia.Automation.AutomationProperties.GetName(c)=="Open folder path");
         void Press(Avalonia.Input.Key key,Avalonia.Input.RawInputModifiers modifiers=0) {window.KeyPress(key,modifiers);window.KeyRelease(key,modifiers);}
         address.Focus(Avalonia.Input.NavigationMethod.Tab);Press(Avalonia.Input.Key.Tab);Assert.True(go.IsFocused);

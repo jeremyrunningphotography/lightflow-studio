@@ -21,16 +21,16 @@ public sealed class BrowserQueryTests
                 "photo.jpg" => "{\"image\":{\"bitDepth\":24,\"cameraMake\":\"DJI\",\"cameraModel\":\"OP-041\"}}",
                 _ => "{}"
             };
-            tile.ApplyMetadata(BrowserQueryEngine.ExtractMetadata(json));
+            tile.ApplyMetadata(WindowsBrowserQuery.ExtractMetadata(json));
         }
-        Assert.Equal(new double?[] { 8, 10 }, BrowserFilterDescriptors.Values(BrowserFilterField.BitDepth, grid.Tiles).Select(p => p.NumberValue));
+        Assert.Equal(new double?[] { 8, 10 }, WindowsBrowserQuery.Values(BrowserFilterField.BitDepth, grid.Tiles).Select(p => p.NumberValue));
         var predicate = BrowserFilterPredicate.ForBitDepth(10);
         var saved = BrowserQueryIntent.Deserialize(new BrowserQueryIntent { Filters = [predicate] }.Serialize());
-        Assert.Equal("10.mp4", Assert.Single(BrowserQueryEngine.Apply(grid.Tiles, saved.ToQuery())).Name);
+        Assert.Equal("10.mp4", Assert.Single(WindowsBrowserQuery.Apply(grid.Tiles, saved.ToQuery())).Name);
         Assert.Equal("DJI OP-041", grid.Tiles.Single(t => t.Name == "photo.jpg").CameraDisplayName);
         var changed = grid.Tiles.Single(t => t.Name == "8.mp4");
-        Assert.True(changed.ApplyMetadata(BrowserQueryEngine.ExtractMetadata("{\"video\":{\"bitDepth\":10}}")));
-        Assert.Equal(2, BrowserQueryEngine.Apply(grid.Tiles, saved.ToQuery()).Count);
+        Assert.True(changed.ApplyMetadata(WindowsBrowserQuery.ExtractMetadata("{\"video\":{\"bitDepth\":10}}")));
+        Assert.Equal(2, WindowsBrowserQuery.Apply(grid.Tiles, saved.ToQuery()).Count);
         Assert.True(changed.ApplyMetadata(BrowserTechnicalMetadata.Empty));
         Assert.False(predicate.Matches(changed));
     }
@@ -48,9 +48,9 @@ public sealed class BrowserQueryTests
         Assert.Equal(BrowserMatchMode.All, saved.MatchMode);
         Assert.Equal(2, saved.Filters.GroupBy(p => p.Field).Count());
         Assert.DoesNotContain("SearchText", saved.Serialize());
-        Assert.Equal(BrowserQueryEngine.Filter(grid.Tiles, browser), BrowserQueryEngine.Filter(grid.Tiles, saved.ToQuery()));
-        Assert.Equal(2, BrowserQueryEngine.Filter(grid.Tiles, saved.ToQuery()).Count);
-        Assert.Equal(4, BrowserQueryEngine.Filter(grid.Tiles, (saved with { MatchMode = BrowserMatchMode.Any }).ToQuery()).Count);
+        Assert.Equal(WindowsBrowserQuery.Filter(grid.Tiles, browser), WindowsBrowserQuery.Filter(grid.Tiles, saved.ToQuery()));
+        Assert.Equal(2, WindowsBrowserQuery.Filter(grid.Tiles, saved.ToQuery()).Count);
+        Assert.Equal(4, WindowsBrowserQuery.Filter(grid.Tiles, (saved with { MatchMode = BrowserMatchMode.Any }).ToQuery()).Count);
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public sealed class BrowserQueryTests
             BrowserFilterPredicate.ForDateRange(new(2026, 1, 1), new(2026, 1, 31)),
             BrowserFilterPredicate.ForDateRange(new(2026, 3, 1), new(2026, 3, 31))] };
         var saved = BrowserQueryIntent.Deserialize(BrowserQueryIntent.Capture(query).Serialize());
-        Assert.Equal(2, BrowserQueryEngine.Filter(grid.Tiles, saved.ToQuery()).Count);
-        Assert.Equal(BrowserQueryEngine.Filter(grid.Tiles, query), BrowserQueryEngine.Filter(grid.Tiles, saved.ToQuery()));
+        Assert.Equal(2, WindowsBrowserQuery.Filter(grid.Tiles, saved.ToQuery()).Count);
+        Assert.Equal(WindowsBrowserQuery.Filter(grid.Tiles, query), WindowsBrowserQuery.Filter(grid.Tiles, saved.ToQuery()));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class BrowserQueryTests
         grid.Populate([Entry(root, "a.mp4", MediaTypeCategory.Video), Entry(root, "b.mp4", MediaTypeCategory.Video)]);
         grid.Tiles[0].ApplyMetadata(new BrowserTechnicalMetadata(null, null, null, null, null, null, null, 29.97002997));
         grid.Tiles[1].ApplyMetadata(new BrowserTechnicalMetadata(null, null, null, null, null, null, null, 29.97));
-        Assert.Single(BrowserFilterDescriptors.Values(BrowserFilterField.FrameRate, grid.Tiles));
+        Assert.Single(WindowsBrowserQuery.Values(BrowserFilterField.FrameRate, grid.Tiles));
         Assert.Equal(Enum.GetValues<BrowserFilterField>().OrderBy(f => f), BrowserFilterDescriptors.All.Select(d => d.Field).OrderBy(f => f));
     }
 
@@ -93,8 +93,8 @@ public sealed class BrowserQueryTests
     {
         var tiles = Tiles(("z.jpg", 1), ("a.jpg", 2), ("m.jpg", 3));
 
-        var manual = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Manual });
-        var byName = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Name });
+        var manual = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Manual });
+        var byName = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Name });
 
         Assert.Equal(["z.jpg", "a.jpg", "m.jpg"], manual.Select(tile => tile.Name));
         Assert.Equal(["a.jpg", "m.jpg", "z.jpg"], byName.Select(tile => tile.Name));
@@ -105,7 +105,7 @@ public sealed class BrowserQueryTests
     {
         var tiles = Tiles(("banana.jpg", 1), ("Apple.jpg", 2), ("cherry.jpg", 3));
 
-        var result = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default);
+        var result = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default);
 
         Assert.Equal(["Apple.jpg", "banana.jpg", "cherry.jpg"], result.Select(t => t.Name));
     }
@@ -118,7 +118,7 @@ public sealed class BrowserQueryTests
         model.Populate([Entry(rootId, "a.jpg", MediaTypeCategory.StillImage), Entry(rootId, "b.cr2", MediaTypeCategory.RawImage),
             Entry(rootId, "c.mp4", MediaTypeCategory.Video)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles,
+        var result = WindowsBrowserQuery.Apply(model.Tiles,
             BrowserQuery.Default with { Filters = [BrowserFilterPredicate.ForMediaType(MediaTypeCategory.Video)] });
 
         Assert.Equal(["c.mp4"], result.Select(t => t.Name));
@@ -132,7 +132,7 @@ public sealed class BrowserQueryTests
         model.Populate([Entry(rootId, "a.jpg", MediaTypeCategory.StillImage), Entry(rootId, "b.cr2", MediaTypeCategory.RawImage),
             Entry(rootId, "c.mp4", MediaTypeCategory.Video)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default);
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default);
 
         Assert.Equal(3, result.Count);
     }
@@ -142,7 +142,7 @@ public sealed class BrowserQueryTests
     {
         var tiles = Tiles(("Sunset-Beach.jpg", 1), ("mountain.jpg", 2));
 
-        var result = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SearchText = "beach" });
+        var result = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SearchText = "beach" });
 
         Assert.Equal(["Sunset-Beach.jpg"], result.Select(t => t.Name));
     }
@@ -155,7 +155,7 @@ public sealed class BrowserQueryTests
         model.Populate([new MediaFolderEntry(rootId, "Iceland/img1.jpg", "ICELAND/IMG1.JPG", "img1.jpg", false,
             new(MediaTypeCategory.StillImage), 10, DateTimeOffset.UtcNow)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SearchText = "iceland" });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SearchText = "iceland" });
 
         Assert.Single(result);
     }
@@ -165,7 +165,7 @@ public sealed class BrowserQueryTests
     {
         var tiles = Tiles(("a.jpg", 1), ("b.jpg", 2));
 
-        var result = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SearchText = "   " });
+        var result = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SearchText = "   " });
 
         Assert.Equal(2, result.Count);
     }
@@ -178,7 +178,7 @@ public sealed class BrowserQueryTests
         model.Populate([Entry(rootId, "beach.jpg", MediaTypeCategory.StillImage), Entry(rootId, "beach.mp4", MediaTypeCategory.Video),
             Entry(rootId, "mountain.mp4", MediaTypeCategory.Video)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with
         {
             Filters = [BrowserFilterPredicate.ForMediaType(MediaTypeCategory.Video)],
             SearchText = "beach"
@@ -201,7 +201,7 @@ public sealed class BrowserQueryTests
             Entry(rootId, "c.raw", MediaTypeCategory.RawImage)
         ]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with
         {
             Filters =
             [
@@ -230,10 +230,10 @@ public sealed class BrowserQueryTests
             Filters = [.. BrowserGridModel.PresentableCategories.Select(BrowserFilterPredicate.ForMediaType)]
         };
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, query);
+        var result = WindowsBrowserQuery.Apply(model.Tiles, query);
 
         Assert.Equal(3, query.Filters.Count);
-        Assert.Equal(BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default).Select(t => t.Name), result.Select(t => t.Name));
+        Assert.Equal(WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default).Select(t => t.Name), result.Select(t => t.Name));
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public sealed class BrowserQueryTests
     {
         var tiles = Tiles(("a.jpg", 1), ("b.jpg", 2), ("c.jpg", 3));
 
-        var result = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { SortDescending = true });
+        var result = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { SortDescending = true });
 
         Assert.Equal(["c.jpg", "b.jpg", "a.jpg"], result.Select(t => t.Name));
     }
@@ -253,7 +253,7 @@ public sealed class BrowserQueryTests
         var rootId = Guid.NewGuid();
         model.Populate([SizedEntry(rootId, "big.jpg", 3000), SizedEntry(rootId, "small.jpg", 100), SizedEntry(rootId, "medium.jpg", 500)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.FileSize });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.FileSize });
 
         Assert.Equal(["small.jpg", "medium.jpg", "big.jpg"], result.Select(t => t.Name));
     }
@@ -270,7 +270,7 @@ public sealed class BrowserQueryTests
             new MediaFolderEntry(rootId, "middle.jpg", "MIDDLE.JPG", "middle.jpg", false, new(MediaTypeCategory.StillImage), 10, now.AddDays(-2)),
         ]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.ModifiedDate });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.ModifiedDate });
 
         Assert.Equal(["oldest.jpg", "middle.jpg", "newest.jpg"], result.Select(t => t.Name));
     }
@@ -283,7 +283,7 @@ public sealed class BrowserQueryTests
         model.Populate([Entry(rootId, "v.mp4", MediaTypeCategory.Video), Entry(rootId, "i.jpg", MediaTypeCategory.StillImage),
             Entry(rootId, "r.cr2", MediaTypeCategory.RawImage)]);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.MediaType });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.MediaType });
 
         Assert.Equal([MediaTypeCategory.StillImage, MediaTypeCategory.RawImage, MediaTypeCategory.Video], result.Select(t => t.Category));
     }
@@ -297,10 +297,10 @@ public sealed class BrowserQueryTests
         var known = model.Tiles.Single(t => t.Name == "known.jpg");
         known.ApplyMetadata(new DateTime(2024, 3, 15), null);
 
-        var ascending = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate });
+        var ascending = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate });
         Assert.Equal(["known.jpg", "unknown.jpg"], ascending.Select(t => t.Name));
 
-        var descending = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate, SortDescending = true });
+        var descending = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate, SortDescending = true });
         Assert.Equal(["known.jpg", "unknown.jpg"], descending.Select(t => t.Name));
     }
 
@@ -313,7 +313,7 @@ public sealed class BrowserQueryTests
         model.Tiles.Single(t => t.Name == "a.jpg").ApplyMetadata(new DateTime(2024, 6, 1), null);
         model.Tiles.Single(t => t.Name == "b.jpg").ApplyMetadata(new DateTime(2024, 1, 1), null);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.CaptureDate });
 
         Assert.Equal(["b.jpg", "a.jpg"], result.Select(t => t.Name));
     }
@@ -328,7 +328,7 @@ public sealed class BrowserQueryTests
         model.Tiles.Single(t => t.Name == "long.mp4").ApplyMetadata(null, 120.0);
         model.Tiles.Single(t => t.Name == "short.mp4").ApplyMetadata(null, 5.0);
 
-        var result = BrowserQueryEngine.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Duration });
+        var result = WindowsBrowserQuery.Apply(model.Tiles, BrowserQuery.Default with { SortMode = BrowserSortMode.Duration });
 
         Assert.Equal(["short.mp4", "long.mp4", "photo.jpg"], result.Select(t => t.Name));
     }
@@ -357,7 +357,7 @@ public sealed class BrowserQueryTests
     {
         var json = """{"kind":"Image","fileSizeBytes":10,"image":{"format":"JPEG","width":100,"height":100,"capturedAt":"2024:03:15 10:30:00"}}""";
 
-        var (captureDate, duration) = BrowserQueryEngine.ExtractSortableMetadata(json);
+        var (captureDate, duration) = WindowsBrowserQuery.ExtractSortableMetadata(json);
 
         Assert.Equal(new DateTime(2024, 3, 15, 10, 30, 0), captureDate);
         Assert.Null(duration);
@@ -368,7 +368,7 @@ public sealed class BrowserQueryTests
     {
         var json = """{"kind":"Video","fileSizeBytes":10,"durationSeconds":42.5}""";
 
-        var (captureDate, duration) = BrowserQueryEngine.ExtractSortableMetadata(json);
+        var (captureDate, duration) = WindowsBrowserQuery.ExtractSortableMetadata(json);
 
         Assert.Null(captureDate);
         Assert.Equal(42.5, duration);
@@ -381,7 +381,7 @@ public sealed class BrowserQueryTests
     [InlineData("{}")]
     public void ExtractSortableMetadata_ReturnsNothingRatherThanThrowingForMissingOrMalformedJson(string? json)
     {
-        var (captureDate, duration) = BrowserQueryEngine.ExtractSortableMetadata(json);
+        var (captureDate, duration) = WindowsBrowserQuery.ExtractSortableMetadata(json);
 
         Assert.Null(captureDate);
         Assert.Null(duration);
@@ -405,7 +405,7 @@ public sealed class BrowserQueryTests
             BrowserFilterPredicate.ForMinimum(BrowserFilterField.FrameRate, 59.94)
         ] };
 
-        var result = BrowserQueryEngine.Apply(tiles, query);
+        var result = WindowsBrowserQuery.Apply(tiles, query);
 
         Assert.Equal(["r5.mp4"], result.Select(tile => tile.Name));
         Assert.False(tiles[2].MetadataApplied);
@@ -419,7 +419,7 @@ public sealed class BrowserQueryTests
             BrowserAssetState.Color | BrowserAssetState.ReviewRange | BrowserAssetState.Subclips, true, true, 2));
         tiles[1].SetAssetState(new BrowserAssetQueryState(BrowserAssetState.None, false, false, 0));
 
-        var colored = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { Filters =
+        var colored = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { Filters =
         [
             BrowserFilterPredicate.ForState(BrowserFilterField.ColorState, true),
             BrowserFilterPredicate.ForState(BrowserFilterField.CameraLutState, true),
@@ -427,7 +427,7 @@ public sealed class BrowserQueryTests
             BrowserFilterPredicate.ForState(BrowserFilterField.ReviewRangeState, true),
             BrowserFilterPredicate.ForState(BrowserFilterField.SubclipState, true)
         ] });
-        var original = BrowserQueryEngine.Apply(tiles, BrowserQuery.Default with { Filters =
+        var original = WindowsBrowserQuery.Apply(tiles, BrowserQuery.Default with { Filters =
         [
             BrowserFilterPredicate.ForState(BrowserFilterField.ColorState, false),
             BrowserFilterPredicate.ForState(BrowserFilterField.ReviewRangeState, false),
@@ -478,7 +478,7 @@ public sealed class BrowserQueryTests
     {
         var json = """{"kind":"Video","durationSeconds":42.5,"video":{"codec":"h264","width":3840,"height":2160,"frameRate":23.976}}""";
 
-        var metadata = BrowserQueryEngine.ExtractMetadata(json);
+        var metadata = WindowsBrowserQuery.ExtractMetadata(json);
 
         Assert.Equal(3840, metadata.PixelWidth);
         Assert.Equal(2160, metadata.PixelHeight);

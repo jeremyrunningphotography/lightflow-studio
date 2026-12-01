@@ -1,11 +1,11 @@
 namespace LightflowStudio;
 
-internal enum BrowserFilterEditorKind { Choices, Rating, DateRanges, Text, Structured, State }
+public enum BrowserFilterEditorKind { Choices, Rating, DateRanges, Text, Structured, State }
 
 /// <summary>Shared field presentation and value discovery. Predicates remain the sole evaluator.
 /// New faceted fields register their value source here for both Browser and saved filters.</summary>
-internal sealed record BrowserFilterDescriptor(BrowserFilterField Field, string Name, BrowserFilterEditorKind Editor,
-    Func<IReadOnlyList<BrowserGridTile>, IEnumerable<BrowserFilterPredicate>> Values)
+public sealed record BrowserFilterDescriptor(BrowserFilterField Field, string Name, BrowserFilterEditorKind Editor,
+    Func<IReadOnlyList<BrowserQueryRow>, IEnumerable<BrowserFilterPredicate>> Values)
 {
     public BrowserStructuredFilterInput? Input { get; init; }
     public string[] StateOperators { get; init; } = [];
@@ -13,14 +13,14 @@ internal sealed record BrowserFilterDescriptor(BrowserFilterField Field, string 
     public bool PreferPresets { get; init; }
     public bool DurationComparisons { get; init; }
     public string SuggestionsLabel { get; init; } = "Values";
-    public Func<IReadOnlyList<BrowserGridTile>, IEnumerable<BrowserFilterPredicate>>? Suggestions { get; init; }
-    public bool CanAuthor(IReadOnlyList<BrowserGridTile> tiles) => Editor != BrowserFilterEditorKind.Choices || Values(tiles).Any();
+    public Func<IReadOnlyList<BrowserQueryRow>, IEnumerable<BrowserFilterPredicate>>? Suggestions { get; init; }
+    public bool CanAuthor(IReadOnlyList<BrowserQueryRow> tiles) => Editor != BrowserFilterEditorKind.Choices || Values(tiles).Any();
 }
 
-internal static class BrowserFilterDescriptors
+public static class BrowserFilterDescriptors
 {
     private static BrowserFilterDescriptor Choices(BrowserFilterField field, string name,
-        Func<IReadOnlyList<BrowserGridTile>, IEnumerable<BrowserFilterPredicate>> values) =>
+        Func<IReadOnlyList<BrowserQueryRow>, IEnumerable<BrowserFilterPredicate>> values) =>
         new(field, name, BrowserFilterEditorKind.Choices, values);
     private static IEnumerable<BrowserFilterPredicate> TextValues(BrowserFilterField field, IEnumerable<string?> values) =>
         values.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -32,7 +32,7 @@ internal static class BrowserFilterDescriptors
         BrowserFilterPredicate.ForResolution(4096, 2160)];
     public static IReadOnlyList<BrowserFilterDescriptor> All { get; } =
     [
-        Choices(BrowserFilterField.MediaType, "Media Type", _ => BrowserGridModel.PresentableCategories.Select(BrowserFilterPredicate.ForMediaType)),
+        Choices(BrowserFilterField.MediaType, "Media Type", _ => BrowserQueryEngine.PresentableCategories.Select(BrowserFilterPredicate.ForMediaType)),
         Choices(BrowserFilterField.AspectRatio, "Aspect Ratio", _ => new[] { (16, 9), (9, 16), (4, 3), (3, 2), (1, 1), (21, 9) }
             .Select(r => BrowserFilterPredicate.ForAspectRatio(r.Item1, r.Item2))),
         Choices(BrowserFilterField.Camera, "Camera", tiles => TextValues(BrowserFilterField.Camera, tiles.Select(t => t.CameraDisplayName))),
@@ -66,7 +66,7 @@ internal static class BrowserFilterDescriptors
         new(field, name, BrowserFilterEditorKind.State,
             _ => new[] { BrowserFilterPredicate.ForState(field, true), BrowserFilterPredicate.ForState(field, false) }) { StateOperators = operators };
     public static BrowserFilterDescriptor Get(BrowserFilterField field) => All.Single(d => d.Field == field);
-    public static IEnumerable<BrowserFilterPredicate> Values(BrowserFilterField field, IReadOnlyList<BrowserGridTile> tiles) => Get(field).Values(tiles);
+    public static IEnumerable<BrowserFilterPredicate> Values(BrowserFilterField field, IReadOnlyList<BrowserQueryRow> tiles) => Get(field).Values(tiles);
     public static string ValueLabel(BrowserFilterPredicate predicate)
     {
         var label = predicate.Label;

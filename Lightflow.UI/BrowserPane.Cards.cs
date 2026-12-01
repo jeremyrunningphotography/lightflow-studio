@@ -223,17 +223,31 @@ public sealed partial class BrowserPane
     private void UpdateCardRows()
     {
         _gridEmpty.IsVisible = _model.Assets.Count == 0;
-        _gridEmpty.Text = _model.IsLoading ? "Loading media…" : _model.Location is null ? "Choose a location to browse media." : _model.Message;
+        _gridEmpty.Text = _model.IsLoading ? "Loading media…" : _model.Location is null ? "Choose a location to browse media." : _model.TotalAssets > 0 ? "No media match the current query." : _model.Message;
         if (ReferenceEquals(_shownAssets, _model.Assets)) return;
         if (_focusedCard is { } focused && !_model.Assets.Any(a => a.AssetId == focused)) _focusedCard = null;
+        var scroll = AssetScroll;
+        var offset = scroll?.Offset;
+        var keepKeyboardOwner = _explicitSort && _assets.IsKeyboardFocusWithin;
+        var top = offset is { } old ? Math.Max(0, (int)(old.Y / PresentationRowHeight)) * PresentationColumns : -1;
+        var anchor = !_explicitSort && _shownAssets is { } prior && top >= 0 && top < prior.Count ? prior[top].AssetId : (Guid?)null;
         _shownAssets = _model.Assets;
         _viewportAssets = _model.Assets;
         _viewportIndices = _model.Assets.Select((asset, index) => (asset.AssetId, index)).ToDictionary(x => x.AssetId, x => x.index);
-        var scroll = _assets.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-        var offset = scroll?.Offset;
         RebuildCardRows();
         if (scroll is not null && offset is { } previous)
-            Dispatcher.UIThread.Post(() => scroll.Offset = previous, DispatcherPriority.Loaded);
+        {
+            var revision = _model.VisibleOrderRevision;
+            var vertical = anchor is { } id && _viewportIndices.TryGetValue(id, out var index)
+                ? index / PresentationColumns * PresentationRowHeight + previous.Y % PresentationRowHeight : previous.Y;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (revision != _model.VisibleOrderRevision) return;
+                if (keepKeyboardOwner && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+                    _assets.Focus(NavigationMethod.Unspecified);
+                scroll.Offset = new Vector(previous.X, vertical);
+            }, DispatcherPriority.Loaded);
+        }
     }
 
     private void RebuildCardRows()
@@ -273,8 +287,15 @@ public sealed partial class BrowserPane
         _assets.ScrollIntoView(index / PresentationColumns);
         if (focus) Dispatcher.UIThread.Post(() =>
         {
-            if(_presentation==BrowserLayoutMode.Details) RealizedDetails.FirstOrDefault(x=>x.AssetId==id)?.Focus(NavigationMethod.Directional);
-            else _assets.GetVisualDescendants().OfType<BrowserGridCard>().FirstOrDefault(x => x.AssetId == id)?.Focus(NavigationMethod.Directional);
+            FocusRealizedAsset(id);
         }, DispatcherPriority.Loaded);
     }
+    private void FocusRealizedAsset(Guid? id)
+    {
+        if (_presentation == BrowserLayoutMode.Details)
+            RealizedDetails.FirstOrDefault(row => row.AssetId == id)?.Focus(NavigationMethod.Directional);
+        else
+            _assets.GetVisualDescendants().OfType<BrowserGridCard>().FirstOrDefault(card => card.AssetId == id)?.Focus(NavigationMethod.Directional);
+    }
+
 }

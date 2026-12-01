@@ -85,10 +85,10 @@ public partial class SmartCollectionDialog : Window
             () => { _rows.Remove(row!); FilterRows.Children.Remove(row!); UpdateAddFilter(); });
         _rows.Add(row); FilterRows.Children.Add(row); UpdateAddFilter();
     }
-    private void UpdateAddFilter() => AddFilterButton.IsEnabled = BrowserFilterDescriptors.All.Any(d => d.CanAuthor(_valueTiles) && _rows.All(r => r.Field != d.Field));
+    private void UpdateAddFilter() => AddFilterButton.IsEnabled = BrowserFilterDescriptors.All.Any(d => d.CanAuthor(_valueTiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()) && _rows.All(r => r.Field != d.Field));
     private void AddFilter_Click(object sender, RoutedEventArgs e)
     {
-        var descriptor = BrowserFilterDescriptors.All.FirstOrDefault(d => d.CanAuthor(_valueTiles) && _rows.All(row => row.Field != d.Field));
+        var descriptor = BrowserFilterDescriptors.All.FirstOrDefault(d => d.CanAuthor(_valueTiles.Select(WindowsBrowserQuery.ToQueryRow).ToArray()) && _rows.All(row => row.Field != d.Field));
         if (descriptor is not null) AddRow(descriptor.Field, []);
     }
     private async Task RefreshValuesAsync()

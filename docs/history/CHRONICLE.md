@@ -412,3 +412,12 @@ columns using the existing cache. macOS also corrected the selection outline
 during arrow navigation. The owner accepted Mac I03 and all 26 Windows I01
 checks. Integration and CI provenance belong to the #489 delivery record.
 [H057](SOURCES.md#h057--unified-browser-thumbnail-sizing)
+
+### December 1 — Browser query parity reaches cross-platform owner acceptance
+
+**AI-authored continuation.** Browser search, filters and sorting gained a shared
+query engine over indexed media facts. Windows kept its original tiles and
+selection behavior through an adapter. macOS gained scope-wide query projection
+while retaining its own selection rules. The owner accepted both platforms.
+The delivery record preserves the measured performance limits and remaining
+qualification gaps. [H059](SOURCES.md#h059--browser-query-parity)

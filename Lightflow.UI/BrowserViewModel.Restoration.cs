@@ -14,7 +14,7 @@ public sealed partial class BrowserViewModel
     {
         if (_catalogId is not { } catalog || Location is not { RootId: var root } location || root==Guid.Empty || IsProvisional) return;
         var bookmark=new BrowserLocationBookmark(catalog,root,location.RelativeFolder,location.AbsolutePath);
-        RestoreLocation=bookmark; LocationRemembered?.Invoke(bookmark);
+        RestoreLocation=bookmark; RememberQuery(); LocationRemembered?.Invoke(bookmark);
     }
     private async Task RestoreLocationAsync(long epoch)
     {
@@ -31,6 +31,7 @@ public sealed partial class BrowserViewModel
         if(!string.Equals(path,bookmark.AbsolutePath,StringComparison.Ordinal)) { Message=fallback;return; }
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);timeout.CancelAfter(TimeSpan.FromSeconds(2));
         var token=timeout.Token;var generation=_generation;
+        var folderState = BrowserChildFolderState.Unknown;
         try
         {
             // Existing contained filesystem adapter refuses linked/cloud-only paths; no scan/admission/hydration.
@@ -38,7 +39,8 @@ public sealed partial class BrowserViewModel
             {
                 var listing=await locations.GetFoldersAsync(path,token,userInitiated:false).WaitAsync(token);
                 if(epoch!=_epoch || generation!=_generation || token.IsCancellationRequested)return;
-                if(listing.Status!=MediaFolderEnumerationStatus.Succeeded) { Message=fallback;return; }
+                folderState=FolderState(listing.Status, listing.Folders.Count);
+                if(folderState==BrowserChildFolderState.Unavailable) { ChildFolders=folderState; Message=fallback;return; }
             }
             else if(path is not null) { Message=fallback;return; }
             var content=await cached.ReadCachedBrowserFolderAsync(root.RootId,bookmark.RelativeFolder,token).WaitAsync(token);
@@ -46,13 +48,18 @@ public sealed partial class BrowserViewModel
             if(content.RootId!=root.RootId || content.RelativeFolder!=bookmark.RelativeFolder || content.Status!=MediaFolderEnumerationStatus.Succeeded)
             {Message=fallback;return;}
             Location=new(root.RootId,bookmark.RelativeFolder,bookmark.RelativeFolder.Length==0 ? root.DisplayName : bookmark.RelativeFolder.Split('/')[^1],AbsolutePath:path,CanPrefetch:false);
-            Assets=content.Assets;Recursive=content.Recursive;IsProvisional=true;
+            EnterQueryLocation(Location, restoring: true);
+            SetScopeAssets(content.Assets);Recursive=content.Recursive;IsProvisional=true;
             Message="Restored Catalog view · Refresh to check for changes.";
-            await HydrateNavigationCacheAsync(Assets,provisional:true,generation,token);
-            if(epoch==_epoch && generation==_generation && !token.IsCancellationRequested)RestoredLocation=Location;
+            await HydrateNavigationCacheAsync(content.Assets,provisional:true,generation,token);
+            _ = ReadQueryIndexAsync(generation, _lifetime.Token);
+            if(epoch==_epoch && generation==_generation && !token.IsCancellationRequested)
+            {
+                RestoredLocation=Location; ChildFolders=folderState; ObserveCurrentFolder();
+            }
         }
-        catch(OperationCanceledException) { if(epoch==_epoch && generation==_generation){Location=null;Assets=[];IsProvisional=false;Message=fallback;} }
+        catch(OperationCanceledException) { if(epoch==_epoch && generation==_generation){Location=null;SetScopeAssets([]);IsProvisional=false;Message=fallback;} }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
-        {if(epoch==_epoch && generation==_generation){Location=null;Assets=[];IsProvisional=false;Message=fallback;}}
+        {if(epoch==_epoch && generation==_generation){Location=null;SetScopeAssets([]);IsProvisional=false;Message=fallback;}}
     }
 }

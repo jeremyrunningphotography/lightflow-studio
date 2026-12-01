@@ -28,26 +28,32 @@ public sealed partial class BrowserTests
         }
     }
 
-    [Fact]
-    public void ThumbnailPreferenceRoundTripsAndInvalidValueKeepsOtherPreferences()
+    [Theory]
+    [InlineData("999", "999")]
+    [InlineData("\"invalid\"", "null")]
+    public void ThumbnailPreferenceRoundTripsAndInvalidValueKeepsOtherPreferences(string invalidSize, string invalidMode)
     {
         var root = Path.Combine(Path.GetTempPath(), "lf056-layout-" + Guid.NewGuid().ToString("N"));
         try
         {
-            Assert.Equal(BrowserThumbnailSize.Medium, BrowserLayoutStore.Load(root).ThumbnailSize);
+            var fresh = BrowserLayoutStore.Load(root);
+            Assert.Equal(BrowserThumbnailSize.Large, fresh.ThumbnailSize);
+            Assert.Equal(BrowserCardMode.Info, fresh.CardMode);
+            Assert.Equal(BrowserLayoutMode.Grid, fresh.Presentation);
             var columns = BrowserDetailsLayout.Normalize([new("name", 184, true), new("preview", 112, true, FixedPreviewWidth: true)]);
             foreach (var level in BrowserThumbnailSizing.Levels)
             {
-                var expected = new BrowserLayout(Presentation: BrowserLayoutMode.Details, CardMode: BrowserCardMode.Info,
+                var expected = new BrowserLayout(Presentation: BrowserLayoutMode.Details, CardMode: BrowserCardMode.Preview,
                     DetailsColumns: columns, ThumbnailSize: level);
                 BrowserLayoutStore.Save(root, expected);
                 var reopened = BrowserLayoutStore.Load(root);
                 Assert.Equal(columns.ToArray(), reopened.DetailsColumns?.ToArray());
                 Assert.Equal(expected with { DetailsColumns = null }, reopened with { DetailsColumns = null });
             }
-            File.WriteAllText(Path.Combine(root, "browser-layout.json"), """{"ThumbnailSize":999,"Presentation":1,"RightOpen":true}""");
+            File.WriteAllText(Path.Combine(root, "browser-layout.json"), $$"""{"ThumbnailSize":{{invalidSize}},"CardMode":{{invalidMode}},"Presentation":1,"RightOpen":true}""");
             var recovered = BrowserLayoutStore.Load(root);
-            Assert.Equal(BrowserThumbnailSize.Medium, recovered.ThumbnailSize);
+            Assert.Equal(BrowserThumbnailSize.Large, recovered.ThumbnailSize);
+            Assert.Equal(BrowserCardMode.Info, recovered.CardMode);
             Assert.Equal(BrowserLayoutMode.Details, recovered.Presentation);
             Assert.True(recovered.RightOpen);
         }

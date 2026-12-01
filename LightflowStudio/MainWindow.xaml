@@ -1935,7 +1935,7 @@
          truth for every visual this control shows. -->
     <StackPanel x:Name="BrowserPresentationControls" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
      <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-      <ToggleButton x:Name="BrowserPreviewViewButton" Style="{StaticResource BrowserViewModeButtonStyle}" Tag="Preview" IsChecked="True"
+      <ToggleButton x:Name="BrowserPreviewViewButton" Style="{StaticResource BrowserViewModeButtonStyle}" Tag="Preview"
        ToolTip="Preview view" AutomationProperties.Name="Preview view" Click="BrowserViewMode_Click">
        <Grid Width="16" Height="14"><Rectangle Margin="1" RadiusX="1" RadiusY="1" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.5"/></Grid>
       </ToggleButton>

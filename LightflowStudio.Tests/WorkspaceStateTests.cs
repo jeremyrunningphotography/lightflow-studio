@@ -111,6 +111,20 @@ public sealed class WorkspaceStateStoreTests : IDisposable
     }
 
     [Fact]
+    public void Load_MalformedThumbnailPreferenceKeepsSavedPresentationAndLayout()
+    {
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(StatePath,
+            """{"Layout":{"BrowserThumbnailSizeLevel":"invalid","BrowserViewMode":0,"BrowserLayoutMode":1,"BrowserLocationsPaneWidth":310}}""");
+
+        var service = new WorkspaceStateService(StatePath);
+        Assert.Null(service.Current.Layout!.BrowserThumbnailSizeLevel);
+        Assert.Equal(BrowserViewMode.Preview, service.GetBrowserViewMode());
+        Assert.Equal(BrowserLayoutMode.Details, service.Current.Layout.BrowserLayoutMode);
+        Assert.Equal(310, service.Current.Layout.BrowserLocationsPaneWidth);
+    }
+
+    [Fact]
     public void Load_FallsBackToTheDefaultThumbnailSizeForALegacyDocumentPredatingThisProperty()
     {
         // #125 was added after #121 shipped; a document written by that earlier build has no
@@ -121,7 +135,7 @@ public sealed class WorkspaceStateStoreTests : IDisposable
         var state = WorkspaceStateStore.Load(StatePath);
 
         Assert.Null(state.Layout!.BrowserThumbnailSizeLevel);
-        Assert.Equal(BrowserGridLayout.DefaultThumbnailSize, BrowserGridLayout.ThumbnailSizeFromLevel(
+        Assert.Equal(BrowserThumbnailSize.Large, BrowserGridLayout.ThumbnailSizeFromLevel(
             state.Layout.BrowserThumbnailSizeLevel ?? (int)BrowserGridLayout.DefaultThumbnailSize));
     }
 
@@ -226,18 +240,19 @@ public sealed class WorkspaceStateNormalizationTests
     }
 
     [Theory]
-    [InlineData(-1, 0)]
-    [InlineData(-100, 0)]
-    [InlineData(6, 5)]
-    [InlineData(99, 5)]
-    public void Normalize_ClampsAnOutOfRangeThumbnailSizeLevelRatherThanDiscardingIt(int saved, int expected)
+    [InlineData(-1)]
+    [InlineData(6)]
+    [InlineData(99)]
+    public void Normalize_TreatsAnInvalidThumbnailSizeAsMissing(int saved)
     {
-        // Clamped (not nulled): a future build with more levels, opened by an older one, should still land
-        // on a valid size rather than silently reverting all the way to the default. The upper bound (5)
-        // reflects #125's revision adding Huge/Maximum after the original four-level range topped out.
-        var state = new WorkspaceState { Layout = new() { BrowserThumbnailSizeLevel = saved } };
+        var state = new WorkspaceState
+        {
+            Layout = new() { BrowserThumbnailSizeLevel = saved, BrowserViewMode = (int)BrowserViewMode.Preview }
+        };
 
-        Assert.Equal(expected, WorkspaceState.Normalize(state).Layout!.BrowserThumbnailSizeLevel);
+        var layout = WorkspaceState.Normalize(state).Layout!;
+        Assert.Null(layout.BrowserThumbnailSizeLevel);
+        Assert.Equal((int)BrowserViewMode.Preview, layout.BrowserViewMode);
     }
 
     [Theory]
@@ -381,7 +396,7 @@ public sealed class WorkspaceStateServiceTests
     [InlineData(null)]
     [InlineData(-1)]
     [InlineData(99)]
-    public void BrowserViewMode_MissingOrInvalidPersistedValueDefaultsSafelyToPreview(int? persisted)
+    public void BrowserViewMode_MissingOrInvalidPersistedValueDefaultsSafelyToInfo(int? persisted)
     {
         var state = WorkspaceState.Normalize(new WorkspaceState
         {
@@ -393,7 +408,7 @@ public sealed class WorkspaceStateServiceTests
         });
         var service = new WorkspaceStateService("unused.json", state);
 
-        Assert.Equal(BrowserViewMode.Preview, service.GetBrowserViewMode());
+        Assert.Equal(BrowserViewMode.Info, service.GetBrowserViewMode());
         Assert.Equal((int)BrowserThumbnailSize.ExtraLarge, service.Current.Layout!.BrowserThumbnailSizeLevel);
     }
 

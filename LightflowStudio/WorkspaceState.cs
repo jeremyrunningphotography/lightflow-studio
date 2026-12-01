@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace LightflowStudio;
 
@@ -139,11 +140,8 @@ internal sealed record WorkspaceState
         var fullJobsListPaneWidth = layout.FullJobsListPaneWidth is { } listWidth && double.IsFinite(listWidth)
             ? Math.Clamp(listWidth, MinFullJobsListPaneWidth, MaxFullJobsListPaneWidth)
             : (double?)null;
-        // Clamped rather than discarded: an out-of-range level (e.g. from a future build with more sizes,
-        // opened by an older one) still lands on a valid size instead of silently reverting to the default.
-        var thumbnailSizeLevel = layout.BrowserThumbnailSizeLevel is { } level
-            ? Math.Clamp(level, 0, BrowserGridLayout.ThumbnailSizes.Count - 1)
-            : (int?)null;
+        var thumbnailSizeLevel = layout.BrowserThumbnailSizeLevel is { } level &&
+            Enum.IsDefined((BrowserThumbnailSize)level) ? level : (int?)null;
         var browserViewMode = layout.BrowserViewMode is { } mode && Enum.IsDefined((BrowserViewMode)mode)
             ? mode : (int?)null;
         var collectionId = layout.BrowserCollectionId is { } id && id != Guid.Empty ? id : (Guid?)null;
@@ -189,7 +187,7 @@ internal static class WorkspaceStateStore
             {
                 Browser = ReadSection<WorkspaceBrowserLocationState>(root, "Browser"),
                 Window = ReadSection<WorkspaceWindowState>(root, "Window"),
-                Layout = ReadSection<WorkspaceLayoutState>(root, "Layout"),
+                Layout = ReadLayout(root),
                 Continuation = continuation
             });
         }
@@ -205,6 +203,18 @@ internal static class WorkspaceStateStore
         {
             return WorkspaceState.Empty;
         }
+    }
+
+    private static WorkspaceLayoutState? ReadLayout(JsonElement root)
+    {
+        if (!root.TryGetProperty("Layout", out var section) || section.ValueKind != JsonValueKind.Object)
+            return null;
+        var layout = JsonNode.Parse(section.GetRawText())!.AsObject();
+        foreach (var key in new[] { nameof(WorkspaceLayoutState.BrowserThumbnailSizeLevel), nameof(WorkspaceLayoutState.BrowserViewMode) })
+            if (layout[key] is { } value && (value is not JsonValue number || !number.TryGetValue<int>(out _)))
+                layout.Remove(key);
+        try { return layout.Deserialize<WorkspaceLayoutState>(); }
+        catch (JsonException) { return null; }
     }
 
     private static T? ReadSection<T>(JsonElement root, string name)
@@ -297,7 +307,7 @@ internal sealed class WorkspaceStateService
         _current = _current with { Layout = (_current.Layout ?? new WorkspaceLayoutState()) with { BrowserThumbnailSizeLevel = level } };
 
     public BrowserViewMode GetBrowserViewMode() => _current.Layout?.BrowserViewMode is { } mode &&
-        Enum.IsDefined((BrowserViewMode)mode) ? (BrowserViewMode)mode : BrowserViewMode.Preview;
+        Enum.IsDefined((BrowserViewMode)mode) ? (BrowserViewMode)mode : BrowserGridLayout.DefaultViewMode;
 
     public void SetBrowserViewMode(BrowserViewMode mode) =>
         _current = _current with { Layout = (_current.Layout ?? new WorkspaceLayoutState()) with { BrowserViewMode = (int)mode } };

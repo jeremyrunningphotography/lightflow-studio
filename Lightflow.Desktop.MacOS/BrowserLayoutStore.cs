@@ -23,7 +23,13 @@ internal static class BrowserLayoutStore
                 if(!double.IsFinite(left+right+center) || left<=0 || right<=0 || center<=0 || Math.Abs(left+right+center-1)>.01) return new();
                 return new BrowserLayout(left*1236,right*1236,document.RootElement.GetProperty("RightOpen").GetBoolean()).Validated();
             }
-            var layout = (JsonSerializer.Deserialize<BrowserLayout>(json) ?? new()).Validated();
+            // These preferences are numeric enums. Ignore malformed values without losing the rest of the layout.
+            var preferences = JsonNode.Parse(json)!.AsObject();
+            foreach (var key in new[] { nameof(BrowserLayout.ThumbnailSize), nameof(BrowserLayout.CardMode) })
+                if (preferences.TryGetPropertyValue(key, out var value) &&
+                    (value is not JsonValue number || !number.TryGetValue<int>(out _)))
+                    preferences.Remove(key);
+            var layout = (preferences.Deserialize<BrowserLayout>() ?? new()).Validated();
             if (!document.RootElement.TryGetProperty("QueryContinuation", out var saved) || saved.ValueKind == JsonValueKind.Null)
                 return layout;
             try

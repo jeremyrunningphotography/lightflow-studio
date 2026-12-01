@@ -50,9 +50,11 @@ public static class BrowserPresentation
 /// <summary>Optional view preferences only, independent of Catalog and navigation persistence.</summary>
 public sealed record BrowserLayout(double NavigationWidth = ShellDimensionDefaults.LocationsWidth, double RightWidth = 360, bool RightOpen = false,
     ShellWindowGeometry? Window = null, int Version = 4, bool Zoomed = false, BrowserLayoutMode Presentation = BrowserLayoutMode.Grid,
-    BrowserCardMode CardMode = BrowserCardMode.Preview, IReadOnlyList<BrowserColumnPreference>? DetailsColumns = null, BrowserLocationBookmark? LastLocation = null,
+    BrowserCardMode CardMode = BrowserLayout.DefaultCardMode, IReadOnlyList<BrowserColumnPreference>? DetailsColumns = null, BrowserLocationBookmark? LastLocation = null,
     BrowserThumbnailSize ThumbnailSize = BrowserThumbnailSizing.Default)
 {
+    public const BrowserCardMode DefaultCardMode = BrowserCardMode.Info;
+
     [System.Text.Json.Serialization.JsonIgnore]
     public BrowserQueryBookmark? QueryContinuation { get; init; }
 
@@ -67,7 +69,7 @@ public sealed record BrowserLayout(double NavigationWidth = ShellDimensionDefaul
         Version=4,
         ThumbnailSize=BrowserThumbnailSizing.Validate(ThumbnailSize),
         Presentation=Enum.IsDefined(Presentation) ? Presentation : BrowserLayoutMode.Grid,
-        CardMode=Enum.IsDefined(CardMode) ? CardMode : BrowserCardMode.Preview,
+        CardMode=Enum.IsDefined(CardMode) ? CardMode : DefaultCardMode,
         DetailsColumns=DetailsColumns is null ? null : BrowserDetailsLayout.Normalize(DetailsColumns)
     };
 }

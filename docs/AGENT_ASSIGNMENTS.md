@@ -17,7 +17,7 @@ this assignment does not maintain that workspace or its records.
 
 | Number | Agent ID | Short description | GitHub references | Assignment status |
 | --- | --- | --- | --- | --- |
-| 060 | LF-MAC-DEV-060 | Cross-Platform Default Window and Panel Dimensions | [Issue #517](https://github.com/jeremyrunningphotography/lightflow-studio/issues/517), parent #395 | Implementation under owner review. Mac I01 precedes same-assignment DARKMATTER validation and Windows acceptance. |
+| 060 | LF-MAC-DEV-060 | Cross-Platform Default Window and Panel Dimensions | [Issue #517](https://github.com/jeremyrunningphotography/lightflow-studio/issues/517), parent #395 | Mac I01 geometry accepted. Mac I02 Browser defaults under owner review before same-assignment DARKMATTER validation and Windows acceptance. |
 | 059 | LF-WIN-TST-059 | Browser Query Parity Qualification | [Issue #484](https://github.com/jeremyrunningphotography/lightflow-studio/issues/484), parent #480 | Independent DARKMATTER qualification and Windows owner acceptance recorded. Delivery completes after normal merge and required CI. |
 | 058 | LF-MAC-DEV-058 | Search, Filtering and Sorting Parity | [Issue #484](https://github.com/jeremyrunningphotography/lightflow-studio/issues/484), parent #480 | Mac I06 accepted with documented limitations. Implementation complete. Delivery completes after normal merge and required CI. |
 | 057 | LF-WIN-DEV-057 | Windows Thumbnail Sizing | [Issue #489](https://github.com/jeremyrunningphotography/lightflow-studio/issues/489), parent #480 | Implementation and qualification complete, owner 26/26 PASS. Delivery Done after normal merge and required CI |

@@ -309,6 +309,9 @@ public sealed partial class BrowserTests
         Assert.Contains(pane.StatusView.GetVisualDescendants().OfType<TextBlock>(),t=>t.Text==$"{assets.Length} items · 1 selected");
         var slider=window.GetVisualDescendants().OfType<Slider>().Single(c =>
             Avalonia.Automation.AutomationProperties.GetAutomationId(c)=="BrowserThumbnailSizeSlider");
+        Assert.Equal(BrowserLayoutMode.Grid, pane.Presentation);
+        Assert.Equal(BrowserCardMode.Info, pane.CardMode);
+        Assert.Equal((double)BrowserThumbnailSize.Large, slider.Value);
         var sizing=Assert.IsType<StackPanel>(slider.Parent);
         Assert.Collection(sizing.Children, c=>Assert.IsType<Border>(c), c=>Assert.IsType<Button>(c),
             c=>Assert.Same(slider,c), c=>Assert.IsType<Button>(c));
@@ -319,6 +322,8 @@ public sealed partial class BrowserTests
             control.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             window.UpdateLayout();
             Assert.Equal(mode,pane.Presentation);
+            Assert.Equal(BrowserThumbnailSize.Large, pane.ThumbnailSize);
+            Assert.Equal(BrowserCardMode.Info, pane.CardMode);
             Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t=>t.Classes.Contains("location-heading"));
             Assert.Equal(model.Location?.AbsolutePath ?? "",address.Text);
             Assert.Equal(model.Location?.AbsolutePath,ToolTip.GetTip(address));

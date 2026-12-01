@@ -88,6 +88,7 @@ public partial class MainWindow
         };
         BrowserDetailsHeaders.ContextMenu = menu;
         RebuildDetailsColumns();
+        ApplyBrowserDetailsThumbnailSize();
         BrowserGridRows.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, _) =>
         {
             if (_browserLayoutMode == BrowserLayoutMode.Details && FindBrowserGridScrollViewer() is { } viewer)

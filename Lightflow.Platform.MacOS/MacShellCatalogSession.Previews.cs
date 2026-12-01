@@ -80,7 +80,11 @@ public sealed partial class MacShellCatalogSession
                 if (sameSource && record.MetadataState == PreviewComponentState.Current)
                     DerivedMediaMetadataService.TryDeserialize(record.MetadataJson, out metadata);
                 result[id] = new(id, path, state, rotations.TryGetValue(id, out var rotation) ? rotation.Rotation.Degrees : 0,
-                    Metadata: metadata, Classification: classifications.GetValueOrDefault(id));
+                    Metadata: metadata, Classification: classifications.GetValueOrDefault(id),
+                    IsCurrentForDemand: state == "Ready" && asset?.SourceStatus == MediaAssetSourceStatus.Available &&
+                        record.ThumbnailGeneratorVersion == SharedThumbnailGenerationService.CurrentGeneratorVersion &&
+                        record.MetadataState == PreviewComponentState.Current &&
+                        record.MetadataProbeVersion == MacThumbnailRenderer.MetadataProbeVersion(asset.MediaType));
             }
             foreach(var id in ids.Where(id=>!result.ContainsKey(id)))
                 result[id]=new(id,null,"Loading",Classification:classifications.GetValueOrDefault(id));

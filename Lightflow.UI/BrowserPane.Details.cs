@@ -95,6 +95,7 @@ public sealed partial class BrowserPane
     public void SetPresentation(BrowserLayoutMode mode,bool persist=true)
     {
         if(!Enum.IsDefined(mode))throw new ArgumentOutOfRangeException(nameof(mode));
+        var presentationChanged = mode != _presentation;
         CancelColumnDrag();
         var revision=++_presentationRevision; var snapshot=_model.Assets; var epoch=_model.Epoch;
         var focus=_assets.IsKeyboardFocusWithin;
@@ -118,10 +119,43 @@ public sealed partial class BrowserPane
             if(revision!=_presentationRevision || epoch!=_model.Epoch || !ReferenceEquals(snapshot,_model.Assets))return;
             var index=anchor is { } id ? IndexOfAsset(id) : 0;
             if(index>=0 && AssetScroll is { } scroll)scroll.Offset=new Vector(0,index/PresentationColumns*PresentationRowHeight);
-            if(focus)KeepCardVisible(true);
+            if (presentationChanged)
+                RevealSelectionAfterPresentation(focus);
+            else if (focus)
+                KeepCardVisible(true);
             QueueViewport();
         },DispatcherPriority.Loaded);
         if(persist)SavePresentation();
+    }
+    private void RevealSelectionAfterPresentation(bool restoreFocus)
+    {
+        var primary = _focusedCard is { } focused && _model.IsAssetSelected(focused) ? focused : _model.SelectedAssetId;
+        var selectedRows = _model.SelectedAssetKeys.Select(key => IndexOfAsset(Guid.Parse(key)))
+            .Where(index => index >= 0).Select(index => index / PresentationColumns).ToArray();
+        var scroll = AssetScroll;
+        if (selectedRows.Length > 0 && scroll is not null && scroll.Viewport.Height > 0)
+        {
+            var viewport = scroll.Viewport.Height;
+            var top = selectedRows.Min() * PresentationRowHeight;
+            var bottom = (selectedRows.Max() + 1) * PresentationRowHeight;
+            if (bottom - top > viewport && primary is { } id)
+            {
+                top = IndexOfAsset(id) / PresentationColumns * PresentationRowHeight;
+                bottom = top + PresentationRowHeight;
+            }
+            var offset = scroll.Offset.Y;
+            if (top < offset || bottom > offset + viewport)
+                scroll.Offset = new Vector(scroll.Offset.X, top < offset ? top : Math.Max(top, bottom - viewport));
+        }
+        if (restoreFocus && primary is { } target)
+        {
+            _focusedCard = target;
+            var revision = _presentationRevision;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (revision == _presentationRevision && _assets.IsKeyboardFocusWithin) FocusRealizedAsset(target);
+            }, DispatcherPriority.Loaded);
+        }
     }
     private void SavePresentation()
     {
@@ -169,8 +203,17 @@ public sealed partial class BrowserPane
             var menu=new ContextMenu();
             foreach(var definition in BrowserDetailsLayout.Columns)
             {
-                var item=new MenuItem { Header=(_columns.Single(c=>c.Id==definition.Id).Visible ? "✓  " : "    ")+definition.Title };
-                item.Click+=(_,_)=> { var current=_columns.Single(c=>c.Id==definition.Id); if(current.Visible && _columns.Count(c=>c.Visible)==1)return; ConfigureDetailsColumns(_columns.Select(c=>c.Id==definition.Id ? c with { Visible=!c.Visible } : c).ToArray()); };
+                var current = _columns.Single(c => c.Id == definition.Id);
+                var item = new MenuItem
+                {
+                    Header = definition.Title,
+                    ToggleType = MenuItemToggleType.CheckBox,
+                    IsChecked = current.Visible,
+                    IsEnabled = !current.Visible || _columns.Count(c => c.Visible) > 1,
+                    Classes = { "browser-column-picker-item" }
+                };
+                item.Click += (_, _) => ConfigureDetailsColumns(_columns.Select(c =>
+                    c.Id == definition.Id ? c with { Visible = !c.Visible } : c).ToArray());
                 menu.Items.Add(item);
             }
             label.ContextMenu=menu;

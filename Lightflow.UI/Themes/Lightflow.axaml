@@ -194,6 +194,27 @@
             ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="Stretch"/>
       </ControlTemplate></Setter>
     </ControlTheme>
+    <ControlTheme x:Key="BrowserColumnPickerItemTheme" TargetType="MenuItem">
+      <Setter Property="Height" Value="27"/>
+      <Setter Property="Padding" Value="9,0"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Name="Chrome" Padding="{TemplateBinding Padding}" Background="Transparent">
+          <Grid ColumnDefinitions="20,Auto">
+            <Path Name="Checkmark" Width="10" Height="8" Stretch="Uniform" Data="M0,4 L3,7 L9,0"
+                  StrokeThickness="1.6" Stroke="{TemplateBinding Foreground}" VerticalAlignment="Center" IsVisible="False"/>
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              VerticalAlignment="Center" VerticalContentAlignment="Center" LineHeight="16"/>
+          </Grid>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:checked /template/ Path#Checkmark"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:pointerover /template/ Border#Chrome"><Setter Property="Background" Value="{DynamicResource LightflowRaised}"/></Style>
+      <Style Selector="^:selected /template/ Border#Chrome"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Chrome"><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
+    </ControlTheme>
   </Styles.Resources>
   <Style Selector="Window.lightflow">
     <Setter Property="Background" Value="{DynamicResource LightflowCanvas}"/><Setter Property="Foreground" Value="{DynamicResource LightflowText}"/>
@@ -353,4 +374,5 @@
   </Style>
   <Style Selector="ToggleButton.browser-rating-star:checked"><Setter Property="Foreground" Value="{DynamicResource LightflowWarning}"/></Style>
   <Style Selector="ToggleButton.browser-rating-star:checked /template/ Border#Indicator"><Setter Property="IsVisible" Value="True"/></Style>
+  <Style Selector="MenuItem.browser-column-picker-item"><Setter Property="Theme" Value="{StaticResource BrowserColumnPickerItemTheme}"/></Style>
 </Styles>

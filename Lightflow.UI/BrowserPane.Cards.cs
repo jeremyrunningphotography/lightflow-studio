@@ -229,7 +229,7 @@ public sealed partial class BrowserPane
         var scroll = AssetScroll;
         var offset = scroll?.Offset;
         var top = offset is { } old ? Math.Max(0, (int)(old.Y / PresentationRowHeight)) * PresentationColumns : -1;
-        var anchor = _shownAssets is { } prior && top >= 0 && top < prior.Count ? prior[top].AssetId : (Guid?)null;
+        var anchor = !_explicitSort && _shownAssets is { } prior && top >= 0 && top < prior.Count ? prior[top].AssetId : (Guid?)null;
         _shownAssets = _model.Assets;
         _viewportAssets = _model.Assets;
         _viewportIndices = _model.Assets.Select((asset, index) => (asset.AssetId, index)).ToDictionary(x => x.AssetId, x => x.index);
@@ -283,8 +283,15 @@ public sealed partial class BrowserPane
         _assets.ScrollIntoView(index / PresentationColumns);
         if (focus) Dispatcher.UIThread.Post(() =>
         {
-            if(_presentation==BrowserLayoutMode.Details) RealizedDetails.FirstOrDefault(x=>x.AssetId==id)?.Focus(NavigationMethod.Directional);
-            else _assets.GetVisualDescendants().OfType<BrowserGridCard>().FirstOrDefault(x => x.AssetId == id)?.Focus(NavigationMethod.Directional);
+            FocusRealizedAsset(id);
         }, DispatcherPriority.Loaded);
     }
+    private void FocusRealizedAsset(Guid? id)
+    {
+        if (_presentation == BrowserLayoutMode.Details)
+            RealizedDetails.FirstOrDefault(row => row.AssetId == id)?.Focus(NavigationMethod.Directional);
+        else
+            _assets.GetVisualDescendants().OfType<BrowserGridCard>().FirstOrDefault(card => card.AssetId == id)?.Focus(NavigationMethod.Directional);
+    }
+
 }

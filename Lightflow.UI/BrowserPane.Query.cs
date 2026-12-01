@@ -27,6 +27,7 @@ public sealed partial class BrowserPane
     private BrowserQuery? _shownQuery;
     private long _shownQueryEditorRevision = -1;
     private bool _syncQuery;
+    private bool _explicitSort;
     private static readonly (BrowserSortMode Mode, string Label)[] SortChoices =
     [
         (BrowserSortMode.Name, "Name"), (BrowserSortMode.ModifiedDate, "Modified date"),
@@ -121,9 +122,9 @@ public sealed partial class BrowserPane
         _querySort.SelectionChanged += (_, _) =>
         {
             if (!_syncQuery && _querySort.SelectedIndex >= 0)
-                _model.SetQuery(_model.Query with { SortMode = SortChoices[_querySort.SelectedIndex].Mode });
+                ApplyExplicitSort(_model.Query with { SortMode = SortChoices[_querySort.SelectedIndex].Mode });
         };
-        _queryDirection.Click += (_, _) => _model.SetQuery(_model.Query with { SortDescending = !_model.Query.SortDescending });
+        _queryDirection.Click += (_, _) => ApplyExplicitSort(_model.Query with { SortDescending = !_model.Query.SortDescending });
         var sortLabel = Text("Sort", "muted");
         sortLabel.Margin = new Thickness(10,0,6,0);
         sortLabel.VerticalAlignment = VerticalAlignment.Center;
@@ -229,7 +230,9 @@ public sealed partial class BrowserPane
             foreach (var (predicate, button) in _typeButtons) button.IsChecked = query.Filters.Contains(predicate);
             _querySort.SelectedIndex = Array.FindIndex(SortChoices, choice => choice.Mode == query.SortMode);
             _queryDirection.Content = QueryChevron(!query.SortDescending);
-            AutomationProperties.SetName(_queryDirection, query.SortDescending ? "Sort descending. Reverse direction" : "Sort ascending. Reverse direction");
+            var direction = query.SortDescending ? "Sort descending" : "Sort ascending";
+            ToolTip.SetTip(_queryDirection, direction + " (click to reverse)");
+            AutomationProperties.SetName(_queryDirection, direction + ". Reverse direction");
             _queryChips.Children.Clear();
             foreach (var predicate in query.Filters.Where(filter => filter.Field != BrowserFilterField.MediaType))
             {
@@ -401,10 +404,17 @@ public sealed partial class BrowserPane
         "rating" => BrowserSortMode.Rating, "flag" => BrowserSortMode.Flag, _ => null
     };
 
+    private void ApplyExplicitSort(BrowserQuery query)
+    {
+        _explicitSort = true;
+        try { _model.SetQuery(query); }
+        finally { _explicitSort = false; }
+    }
+
     private void SortDetails(string column)
     {
         if (DetailsSortField(column) is { } mode)
-            _model.SetQuery(_model.Query with { SortMode = mode,
+            ApplyExplicitSort(_model.Query with { SortMode = mode,
                 SortDescending = _model.Query.SortMode == mode && !_model.Query.SortDescending });
     }
 

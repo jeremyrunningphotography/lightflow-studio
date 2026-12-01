@@ -181,15 +181,18 @@ public sealed class WorkspaceStateNormalizationTests
         Assert.Null(WorkspaceState.Normalize(state).Browser);
     }
 
-    [Theory]
-    [InlineData(0, 720)]
-    [InlineData(1120, 0)]
-    [InlineData(double.NaN, 720)]
-    public void Normalize_DropsWindowBoundsThatAreNotUsablyPositive(double width, double height)
+    [Fact]
+    public void Normalize_KeepsValidWindowDimensionsAndStateWhenAnotherDimensionIsInvalid()
     {
-        var state = new WorkspaceState { Window = new() { Width = width, Height = height, Left = 0, Top = 0 } };
+        var state = new WorkspaceState
+        {
+            Window = new() { Width = double.NaN, Height = 820, Left = 20, Top = 30, IsMaximized = true },
+            Layout = new() { BrowserLocationsPaneWidth = 0 }
+        };
 
-        Assert.Null(WorkspaceState.Normalize(state).Window);
+        var normalized = WorkspaceState.Normalize(state);
+        Assert.Equal(state.Window with { Width = 0 }, normalized.Window);
+        Assert.Null(normalized.Layout!.BrowserLocationsPaneWidth);
     }
 
     [Theory]

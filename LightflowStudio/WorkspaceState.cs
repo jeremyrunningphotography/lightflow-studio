@@ -122,16 +122,18 @@ internal sealed record WorkspaceState
     }
 
     private static WorkspaceWindowState? NormalizeWindow(WorkspaceWindowState? window) =>
-        window is null || window.Width <= 0 || window.Height <= 0 ||
-        !double.IsFinite(window.Width) || !double.IsFinite(window.Height) ||
-        !double.IsFinite(window.Left) || !double.IsFinite(window.Top)
-            ? null
-            : window;
+        window is null ? null : window with
+        {
+            Width = double.IsFinite(window.Width) && window.Width > 0 ? window.Width : 0,
+            Height = double.IsFinite(window.Height) && window.Height > 0 ? window.Height : 0,
+            Left = double.IsFinite(window.Left) ? window.Left : double.MinValue,
+            Top = double.IsFinite(window.Top) ? window.Top : double.MinValue
+        };
 
     private static WorkspaceLayoutState? NormalizeLayout(WorkspaceLayoutState? layout)
     {
         if (layout is null) return null;
-        var paneWidth = layout.BrowserLocationsPaneWidth is { } width && double.IsFinite(width)
+        var paneWidth = layout.BrowserLocationsPaneWidth is > 0 and var width && double.IsFinite(width)
             ? Math.Clamp(width, MinLocationsPaneWidth, MaxLocationsPaneWidth)
             : (double?)null;
         var fullJobsListPaneWidth = layout.FullJobsListPaneWidth is { } listWidth && double.IsFinite(listWidth)

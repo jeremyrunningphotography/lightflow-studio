@@ -11,10 +11,25 @@ public sealed class ShellGeometryTests
     {
         var area=new ShellWorkArea(new PixelRect(200,50,3840,2160),2);
         var preferred=ShellGeometry.FirstRun(area);var actual=ShellGeometry.Clamp(preferred,area);
-        Assert.Equal(1440,actual.Width);Assert.Equal(900,actual.Height);
-        Assert.Equal(680,actual.X);Assert.Equal(230,actual.Y);
+        Assert.Equal(1800,actual.Width);Assert.Equal(1080,actual.Height);
+        Assert.Equal(320,actual.X);Assert.Equal(50,actual.Y);
         Assert.False(new BrowserLayout().RightOpen);
     }
+    [Fact]
+    public void FreshProfileRetainsDefaultsOnSmallScaledDisplay()
+    {
+        var area = new ShellWorkArea(new PixelRect(0, 0, 2400, 1560), 2);
+        var preferred = ShellGeometry.FirstRun(area);
+        var fitted = ShellGeometry.Clamp(preferred, area);
+        Assert.Equal((1200d, 780d), (fitted.Width, fitted.Height));
+        Assert.Equal((1800d, 1080d), (preferred.Width, preferred.Height));
+
+        var layout = new BrowserLayout(RightOpen: true);
+        Assert.True(BrowserPaneWidths.Fit(900, layout).Navigation < 465);
+        Assert.Equal(465, BrowserPaneWidths.Fit(1800, layout).Navigation);
+        Assert.Equal(465, layout.NavigationWidth);
+    }
+
     [Fact]
     public void SmallerDisplayClampsWithoutDestroyingPreferredRestoredBounds()
     {
@@ -48,8 +63,8 @@ public sealed class ShellGeometryTests
         Assert.Equal(510,large.Navigation);Assert.Equal(590,large.Right);
         Assert.Equal(510,preferred.NavigationWidth);Assert.Equal(590,preferred.RightWidth);
         var narrow=BrowserPaneWidths.Fit(750,preferred);Assert.True(narrow.Navigation+narrow.Right+narrow.CenterMinimum+16<=750);
-        var defaults=new BrowserLayout();Assert.Equal(280,BrowserPaneWidths.Fit(1092,defaults).Navigation);
-        Assert.Equal(280,BrowserPaneWidths.Fit(1900,defaults).Navigation);
+        var defaults=new BrowserLayout();Assert.Equal(465,BrowserPaneWidths.Fit(1092,defaults).Navigation);
+        Assert.Equal(465,BrowserPaneWidths.Fit(1900,defaults).Navigation);
         Assert.Equal(0,BrowserPaneWidths.Fit(1092,defaults).Right);
     }
     [Fact]
@@ -67,6 +82,6 @@ public sealed class ShellGeometryTests
     public void InvalidViewGeometryIsSafe(double width,double height)
     {
         var saved=new BrowserLayout(double.NaN,double.PositiveInfinity,Window:new ShellWindowGeometry(width,height));
-        var valid=saved.Validated();Assert.Equal(280,valid.NavigationWidth);Assert.Equal(360,valid.RightWidth);Assert.Null(valid.Window);
+        var valid=saved.Validated();Assert.Equal(465,valid.NavigationWidth);Assert.Equal(360,valid.RightWidth);Assert.Equal(new ShellWindowGeometry(),valid.Window);
     }
 }

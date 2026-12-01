@@ -13,6 +13,11 @@ internal static class WorkspaceWindowPlacement
     internal const double MinimumVisibleWidth = 120;
     internal const double MinimumVisibleHeight = 60;
 
+    public static (double Width, double Height) FillMissingSize(WorkspaceWindowState? saved,
+        double workAreaWidth, double workAreaHeight) =>
+        (saved is { Width: > 0 } ? saved.Width : Math.Min(ShellDimensionDefaults.WindowWidth, workAreaWidth),
+         saved is { Height: > 0 } ? saved.Height : Math.Min(ShellDimensionDefaults.WindowHeight, workAreaHeight));
+
     public static WorkspaceWindowState Clamp(WorkspaceWindowState saved, IReadOnlyList<ScreenWorkArea> workAreas,
         double minWidth, double minHeight)
     {

@@ -9,6 +9,23 @@ namespace Lightflow.UI.Tests;
 public sealed class BrowserLayoutStoreTests
 {
     [Fact]
+    public void MissingDimensionsUseDefaultsWithoutDiscardingOtherSavedPreferences()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "lf060-layout-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "browser-layout.json"),
+                """{"Window":{"Width":1320,"Height":-1,"X":80,"Y":100,"Scale":2},"Zoomed":true}""");
+            var loaded = BrowserLayoutStore.Load(root);
+            Assert.Equal(465, loaded.NavigationWidth);
+            Assert.Equal(new ShellWindowGeometry(1320, 1080, 80, 100, 2), loaded.Window);
+            Assert.True(loaded.Zoomed);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void MalformedQueryDoesNotDiscardTheRestOfTheProfile()
     {
         var root = Path.Combine(Path.GetTempPath(), "lf058-layout-" + Guid.NewGuid().ToString("N"));

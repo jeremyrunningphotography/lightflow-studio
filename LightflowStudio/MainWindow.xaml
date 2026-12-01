@@ -6,7 +6,7 @@
  xmlns:domain="clr-namespace:Lightflow.Domain;assembly=Lightflow.Domain"
  xmlns:sys="clr-namespace:System;assembly=System.Runtime"
  Title="Lightflow Studio" Icon="Assets/Branding/lightflow-icon-256x256.png"
- Height="900" Width="1440" MinHeight="720" MinWidth="1120" WindowStartupLocation="CenterScreen"
+ Height="{x:Static application:ShellDimensionDefaults.WindowHeight}" Width="{x:Static application:ShellDimensionDefaults.WindowWidth}" MinHeight="720" MinWidth="1120" WindowStartupLocation="CenterScreen"
  Closing="Window_Closing" PreviewKeyDown="MainWindow_PreviewKeyDown" PreviewKeyUp="MainWindow_PreviewKeyUp">
  <Window.Resources>
   <sys:Double x:Key="BrowserRow2ControlHeight">34</sys:Double>
@@ -859,7 +859,7 @@
     <Grid x:Name="BrowserWorkspaceRoot" Background="{StaticResource ShellCanvasBrush}" Margin="{StaticResource ShellWorkspacePadding}"
      SizeChanged="BrowserWorkspaceRoot_SizeChanged"
      GiveFeedback="BrowserFileDrag_GiveFeedback">
-      <Grid.ColumnDefinitions><ColumnDefinition x:Name="BrowserNavigationColumn" Width="280" MinWidth="220" MaxWidth="520"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="RightPanelSplitterColumn" Width="0"/><ColumnDefinition x:Name="RightPanelColumn" Width="0"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="BrowserNavigationColumn" Width="465" MinWidth="220" MaxWidth="520"/><ColumnDefinition Width="8"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="RightPanelSplitterColumn" Width="0"/><ColumnDefinition x:Name="RightPanelColumn" Width="0"/></Grid.ColumnDefinitions>
       <Border Style="{StaticResource ShellPanel}">
        <ScrollViewer x:Name="BrowserFolderScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
         PreviewMouseWheel="BrowserScopePane_PreviewMouseWheel"

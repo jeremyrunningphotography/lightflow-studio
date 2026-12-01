@@ -237,7 +237,7 @@ public sealed partial class BrowserTests
         var asset=Asset(service.RootId,"one.png");
         service.Folders[""].SetResult(new(service.RootId,"",false,MediaFolderEnumerationStatus.Succeeded,[],[asset])); await load;
         service.Source.SetResult(true); await model.SelectAsync(asset.AssetId);
-        var pane=new BrowserPane(model,new BrowserLayout(RightOpen:true)); var window=new Window { Content=pane,Width=1120,Height=720 }; window.Show();
+        var pane=new BrowserPane(model,new BrowserLayout(RightOpen:true)); var window=new Window { Content=pane,Width=1360,Height=720 }; window.Show();
         window.UpdateLayout();
         var splitters=pane.GetVisualDescendants().OfType<GridSplitter>().ToArray(); Assert.Equal(2,splitters.Length);
         var grid=(Grid)pane.Content!; var before=grid.ColumnDefinitions[0].ActualWidth;
@@ -299,7 +299,7 @@ public sealed partial class BrowserTests
         window.Height-=100;
         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(()=>{},Avalonia.Threading.DispatcherPriority.Background);
         window.UpdateLayout();
-        Assert.Equal(1440,window.Width); Assert.Equal(900,window.Height);
+        Assert.Equal(1800,window.Width); Assert.Equal(1080,window.Height);
         var headerToggle=window.GetVisualDescendants().OfType<Button>().Single(b=>Avalonia.Automation.AutomationProperties.GetName(b)=="Toggle Right Panel");
         Assert.DoesNotContain(pane,headerToggle.GetVisualAncestors());
         Assert.DoesNotContain(pane.GetVisualDescendants(),control=>ReferenceEquals(control,pane.StatusView));

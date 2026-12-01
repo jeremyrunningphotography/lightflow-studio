@@ -40,7 +40,7 @@ public sealed partial class BrowserViewModel
             var unresolved = ids.Where(id => !IsCurrentPreview(id)).ToArray();
             if (unresolved.Length > 0)
             {
-                var indexed = await previews.ReadThumbnailsAsync(unresolved, token);
+                var indexed = await previews.ReadThumbnailsAsync(unresolved, token).WaitAsync(token);
                 if (!Current()) return;
                 foreach (var (id, value) in indexed)
                     if (ids.Contains(id)) _thumbnails[id] = value;

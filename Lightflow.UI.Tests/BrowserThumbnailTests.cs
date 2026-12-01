@@ -6,6 +6,27 @@ namespace Lightflow.UI.Tests;
 public sealed partial class BrowserTests
 {
     [AvaloniaFact]
+    public async Task IndexedCurrentPreviewsDoNotSubmitWorkersOnViewportReorders()
+    {
+        var service = new ThumbnailBrowser();
+        var model = new BrowserViewModel(service);
+        await model.OpenAsync(service.CatalogId);
+        var load = model.NavigateAsync(model.Roots[0]);
+        var assets = new[] { Asset(service.RootId, "a.jpg"), Asset(service.RootId, "b.jpg") };
+        service.Folders[""].SetResult(new(service.RootId, "", false, MediaFolderEnumerationStatus.Succeeded, [], assets));
+        await load;
+        var ids = assets.Select(asset => asset.AssetId).ToArray();
+        service.Read.SetResult(ids.ToDictionary(id => id, id => new BrowserThumbnail(id, "/ready.jpg", "Ready", IsCurrentForDemand: true)));
+        await model.SetThumbnailViewportAsync(ids, []);
+        await model.SetThumbnailViewportAsync(ids.Reverse().ToArray(), []);
+        await model.SetThumbnailViewportAsync([ids[1]], []);
+        await model.SetThumbnailViewportAsync(ids, []);
+        Assert.Equal(2, model.ThumbnailDemandCount);
+        Assert.Empty(service.Demands);
+        model.Suspend();
+    }
+
+    [AvaloniaFact]
     public async Task ThumbnailReadCompletingAfterNavigationCannotRepopulateOldScope()
     {
         var service=new ThumbnailBrowser();var model=new BrowserViewModel(service);await model.OpenAsync(service.CatalogId);

@@ -14,6 +14,63 @@ namespace Lightflow.UI.Tests;
 public sealed partial class BrowserTests
 {
     [AvaloniaFact]
+    public async Task ExplicitSortKeepsViewportAndPresentationSwitchRevealsSelectionWithoutStealingFocus()
+    {
+        var service = new FakeBrowser();
+        var model = new BrowserViewModel(service);
+        await model.OpenAsync(service.CatalogId);
+        var load = model.NavigateAsync(model.Roots[0]);
+        var assets = Enumerable.Range(0, 320).Select(index => Asset(service.RootId, $"{index:D3}.jpg")).ToArray();
+        service.Folders[""].SetResult(new(service.RootId, "", false, MediaFolderEnumerationStatus.Succeeded, [], assets));
+        await load;
+        var pane = new BrowserPane(model);
+        var window = new Window { Content = pane, Width = 1440, Height = 800 };
+        LightflowTheme.Apply(window);
+        window.Show();
+        void Layout() { window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); }
+        try
+        {
+            Layout();
+            var list = pane.GetVisualDescendants().OfType<ListBox>().Single();
+            ScrollViewer Scroll() => list.GetVisualDescendants().OfType<ScrollViewer>().First();
+            var search = pane.GetVisualDescendants().OfType<TextBox>().Single(box =>
+                Avalonia.Automation.AutomationProperties.GetName(box) == "Search media");
+            var selected = assets[^2].AssetId;
+            await model.SelectGridAsync(selected, toggle: true);
+            search.Focus();
+            pane.SetPresentation(BrowserLayoutMode.Details);
+            Layout();
+            Assert.True(search.IsFocused);
+            Assert.Contains(list.GetVisualDescendants().OfType<BrowserDetailsRow>(), row => row.AssetId == selected);
+            Scroll().Offset = new Vector(0, 1170);
+            Layout();
+            var position = Scroll().Offset.Y;
+            var header = pane.GetVisualDescendants().OfType<Button>().Single(button =>
+                Avalonia.Automation.AutomationProperties.GetAutomationId(button) == "BrowserDetailsHeader-name");
+            header.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Layout();
+            Assert.True(model.Query.SortDescending);
+            Assert.Equal(position, Scroll().Offset.Y, 0);
+            Assert.True(model.IsAssetSelected(selected));
+            pane.SetPresentation(BrowserLayoutMode.Grid);
+            Layout();
+            Assert.True(search.IsFocused);
+            Assert.Contains(list.GetVisualDescendants().OfType<BrowserGridCard>(), card => card.AssetId == selected);
+            var direction = pane.GetVisualDescendants().OfType<Button>().Single(button =>
+                Equals(ToolTip.GetTip(button), "Sort descending (click to reverse)"));
+            Scroll().Offset = new Vector(0, 1170);
+            Layout();
+            position = Scroll().Offset.Y;
+            direction.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Layout();
+            Assert.Equal(position, Scroll().Offset.Y, 0);
+            Assert.Equal("Sort ascending (click to reverse)", ToolTip.GetTip(direction));
+            Assert.True(model.IsAssetSelected(selected));
+        }
+        finally { window.Close(); model.Suspend(); }
+    }
+
+    [AvaloniaFact]
     public async Task DetailsSwitchesWithoutRequeryAndKeepsMultiselectionKeyboardAndBoundedRealization()
     {
         var service=new FakeBrowser();var model=new BrowserViewModel(service);await model.OpenAsync(service.CatalogId);

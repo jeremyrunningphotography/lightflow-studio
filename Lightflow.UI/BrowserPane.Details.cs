@@ -153,7 +153,9 @@ public sealed partial class BrowserPane
             var revision = _presentationRevision;
             Dispatcher.UIThread.Post(() =>
             {
-                if (revision == _presentationRevision && _assets.IsKeyboardFocusWithin) FocusRealizedAsset(target);
+                var currentFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+                if (revision == _presentationRevision && (currentFocus is null || _assets.IsKeyboardFocusWithin))
+                    FocusRealizedAsset(target);
             }, DispatcherPriority.Loaded);
         }
     }

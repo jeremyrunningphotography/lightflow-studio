@@ -228,6 +228,7 @@ public sealed partial class BrowserPane
         if (_focusedCard is { } focused && !_model.Assets.Any(a => a.AssetId == focused)) _focusedCard = null;
         var scroll = AssetScroll;
         var offset = scroll?.Offset;
+        var keepKeyboardOwner = _explicitSort && _assets.IsKeyboardFocusWithin;
         var top = offset is { } old ? Math.Max(0, (int)(old.Y / PresentationRowHeight)) * PresentationColumns : -1;
         var anchor = !_explicitSort && _shownAssets is { } prior && top >= 0 && top < prior.Count ? prior[top].AssetId : (Guid?)null;
         _shownAssets = _model.Assets;
@@ -241,7 +242,10 @@ public sealed partial class BrowserPane
                 ? index / PresentationColumns * PresentationRowHeight + previous.Y % PresentationRowHeight : previous.Y;
             Dispatcher.UIThread.Post(() =>
             {
-                if (revision == _model.VisibleOrderRevision) scroll.Offset = new Vector(previous.X, vertical);
+                if (revision != _model.VisibleOrderRevision) return;
+                if (keepKeyboardOwner && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+                    _assets.Focus(NavigationMethod.Unspecified);
+                scroll.Offset = new Vector(previous.X, vertical);
             }, DispatcherPriority.Loaded);
         }
     }

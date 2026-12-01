@@ -30,4 +30,3 @@ Focused native Release qualification passed 125 tests with zero failures or skip
 The integration commit adds only these acceptance records and the assignment registry update above the accepted Windows source. Exact-head CI, the normal merge, and post-merge CI are recorded on issue #517 and its implementation PR. Historic maintenance is not warranted for a bounded preference-default change and Windows initialization correction. This record preserves the evidence in the qualification history.
 
 The full documentation-only registry validator has a pre-existing mismatch on assignment 053, whose recorded `REL` activity code is absent from its validation regex. The same failure occurs on the accepted parent. Assignment 060 follows the existing same-number companion syntax. This mixed application and documentation delivery takes the full CI route.
-

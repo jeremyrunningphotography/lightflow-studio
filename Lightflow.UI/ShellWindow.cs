@@ -106,7 +106,11 @@ public sealed partial class ShellWindow : Window
         model.PropertyChanged += (_, _) => { if (Dispatcher.UIThread.CheckAccess()) Update(); else Dispatcher.UIThread.Post(Update); };
         _readiness.Tick += async (_, _) => await InvokeAsync(model.VerifyAsync, keepPanel:true);
         Opened += async (_, _) => { await InvokeAsync(model.StartAsync); _readiness.Start(); };
-        Activated += async (_, _) => await InvokeAsync(model.VerifyAsync, keepPanel:true);
+        Activated += async (_, _) =>
+        {
+            await InvokeAsync(model.VerifyAsync, keepPanel:true);
+            if (model.Browser is { } browser) await browser.ReconcileUnwatchedFolderAsync();
+        };
         Closed += (_, _) => { _readiness.Stop(); _brand.Dispose(); };
         Update();
     }

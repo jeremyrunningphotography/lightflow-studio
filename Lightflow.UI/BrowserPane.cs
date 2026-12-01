@@ -326,15 +326,23 @@ public sealed partial class BrowserPane : UserControl
     }
     private void Update()
     {
+        using var publication = !ReferenceEquals(_shownQuery, _model.Query)
+            ? ThumbnailPerformance.Measure("query.ui.publish") : null;
         if (!_model.IsLoading && _cancel.IsKeyboardFocusWithin) _refresh.Focus(NavigationMethod.Tab);
         _cancel.IsVisible=_model.IsLoading;
         _back.IsEnabled=_model.CanGoBack; _forward.IsEnabled=_model.CanGoForward;
         _recursive.IsEnabled=_model.CanChangeRecursive; _recursive.IsChecked=_model.Recursive;
         LightflowTheme.State(_scopeIcon,"active",_model.Recursive);
-        ToolTip.SetTip(_recursive,_model.HasNoSubfolders && !_model.IsLoading
-            ? "No subfolders" : "Include Subfolders — browse this folder and every descendant folder as one media set");
+        var scopeHelp = _model.ChildFolders switch
+        {
+            BrowserChildFolderState.Unknown when !_model.Recursive => "Checking for subfolders",
+            BrowserChildFolderState.Unavailable => "Subfolders unavailable",
+            BrowserChildFolderState.Empty when !_model.Recursive => "No subfolders",
+            _ => null
+        };
+        ToolTip.SetTip(_recursive, scopeHelp ?? "Include Subfolders — browse this folder and every descendant folder as one media set");
         LightflowTheme.State(_recursive,"active",_model.Recursive);
-        AutomationProperties.SetHelpText(_recursive,_model.Recursive ? "Include Subfolders on" : "Include Subfolders off");
+        AutomationProperties.SetHelpText(_recursive, scopeHelp ?? (_model.Recursive ? "Include Subfolders on" : "Include Subfolders off"));
         _progress.IsVisible=_model.IsLoading;
         UpdateQueryControls();
         var visibleCount = _model.Assets.Count;

@@ -17,6 +17,40 @@ public sealed class MacBrowserDiscoveryTests
         ?? Path.Combine(AppContext.BaseDirectory, "BrowserFixtures"), "lf027-" + Guid.NewGuid().ToString("N"));
 
     [Fact]
+    public async Task LocalChildFolderHintsRecheckCreationAndRemoval()
+    {
+        var root = Fixture();
+        Directory.CreateDirectory(root);
+        try
+        {
+            var locations = new MacBrowserLocationProvider();
+            using var hints = locations.WatchChildFolders(root);
+            Assert.NotNull(hints);
+            var child = Path.Combine(root, "child");
+            await Verify(() => Directory.CreateDirectory(child), expectedCount: 1);
+            await Verify(() => Directory.Delete(child), expectedCount: 0);
+
+            async Task Verify(Action change, int expectedCount)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                var arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                hints!.Changed += Changed;
+                try
+                {
+                    change();
+                    await arrived.Task.WaitAsync(timeout.Token);
+                    var listing = await locations.GetFoldersAsync(root, timeout.Token);
+                    Assert.Equal(MediaFolderEnumerationStatus.Succeeded, listing.Status);
+                    Assert.Equal(expectedCount, listing.Folders.Count);
+                }
+                finally { hints.Changed -= Changed; }
+                void Changed() => arrived.TrySetResult();
+            }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
     public void MountedVolumeNamespaceNeverReusesStartupAncestor()
     {
         var mounts = new[] { "/", "/Volumes/Field", "/Volumes/Field Backup" };

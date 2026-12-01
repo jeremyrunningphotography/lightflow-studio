@@ -31,6 +31,7 @@ public sealed partial class BrowserViewModel
         if(!string.Equals(path,bookmark.AbsolutePath,StringComparison.Ordinal)) { Message=fallback;return; }
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);timeout.CancelAfter(TimeSpan.FromSeconds(2));
         var token=timeout.Token;var generation=_generation;
+        var folderState = BrowserChildFolderState.Unknown;
         try
         {
             // Existing contained filesystem adapter refuses linked/cloud-only paths; no scan/admission/hydration.
@@ -38,7 +39,8 @@ public sealed partial class BrowserViewModel
             {
                 var listing=await locations.GetFoldersAsync(path,token,userInitiated:false).WaitAsync(token);
                 if(epoch!=_epoch || generation!=_generation || token.IsCancellationRequested)return;
-                if(listing.Status!=MediaFolderEnumerationStatus.Succeeded) { Message=fallback;return; }
+                folderState=FolderState(listing.Status, listing.Folders.Count);
+                if(folderState==BrowserChildFolderState.Unavailable) { ChildFolders=folderState; Message=fallback;return; }
             }
             else if(path is not null) { Message=fallback;return; }
             var content=await cached.ReadCachedBrowserFolderAsync(root.RootId,bookmark.RelativeFolder,token).WaitAsync(token);
@@ -51,7 +53,10 @@ public sealed partial class BrowserViewModel
             Message="Restored Catalog view · Refresh to check for changes.";
             await HydrateNavigationCacheAsync(content.Assets,provisional:true,generation,token);
             _ = ReadQueryIndexAsync(generation, _lifetime.Token);
-            if(epoch==_epoch && generation==_generation && !token.IsCancellationRequested)RestoredLocation=Location;
+            if(epoch==_epoch && generation==_generation && !token.IsCancellationRequested)
+            {
+                RestoredLocation=Location; ChildFolders=folderState; ObserveCurrentFolder();
+            }
         }
         catch(OperationCanceledException) { if(epoch==_epoch && generation==_generation){Location=null;SetScopeAssets([]);IsProvisional=false;Message=fallback;} }
         catch(Exception error) when(error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)

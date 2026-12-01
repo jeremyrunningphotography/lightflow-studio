@@ -339,7 +339,7 @@
   <Style Selector="ComboBoxItem.browser-dropdown-item /template/ ContentPresenter">
     <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="LineHeight" Value="16"/>
   </Style>
-  <Style Selector="Border.browser-query-chrome:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
+  <Style Selector="Border.browser-query-chrome:not(.browser-media-types):focus-within"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/></Style>
   <Style Selector="Button.browser-filter-trigger"><Setter Property="Background" Value="{DynamicResource LightflowSurface}"/></Style>
   <Style Selector="Button.browser-filter-trigger.open"><Setter Property="BorderBrush" Value="{DynamicResource LightflowFocus}"/><Setter Property="Background" Value="{DynamicResource LightflowSelection}"/></Style>
   <Style Selector="ComboBox.browser-sort-field, ComboBox.browser-filter-picker">

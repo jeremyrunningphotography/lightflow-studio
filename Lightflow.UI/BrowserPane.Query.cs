@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -28,6 +29,7 @@ public sealed partial class BrowserPane
     private long _shownQueryEditorRevision = -1;
     private bool _syncQuery;
     private bool _explicitSort;
+    private long _searchInputTimestamp;
     private static readonly (BrowserSortMode Mode, string Label)[] SortChoices =
     [
         (BrowserSortMode.Name, "Name"), (BrowserSortMode.ModifiedDate, "Modified date"),
@@ -49,6 +51,7 @@ public sealed partial class BrowserPane
         _search.TextChanged += (_, _) =>
         {
             if (_syncQuery) return;
+            _searchInputTimestamp = ThumbnailPerformance.Source.HasListeners() ? Stopwatch.GetTimestamp() : 0;
             _searchDelay.Stop();
             _searchDelay.Start();
         };
@@ -59,7 +62,7 @@ public sealed partial class BrowserPane
             CommitSearch();
             e.Handled = true;
         };
-        _allTypes.Click += (_, _) => _model.SetQuery(_model.Query.WithoutField(BrowserFilterField.MediaType));
+        _allTypes.Click += (_, _) => SetToolbarQuery(_model.Query.WithoutField(BrowserFilterField.MediaType), "facet");
         var modes = CreateLayoutControls();
         Add(QueryChrome(modes), 6);
         var types = new StackPanel { Orientation = Orientation.Horizontal };
@@ -73,7 +76,9 @@ public sealed partial class BrowserPane
             _typeButtons.Add(predicate, button);
             AddSegment(button, category != MediaTypeCategory.Video);
         }
-        Add(QueryChrome(types), 10);
+        var mediaChrome = QueryChrome(types);
+        mediaChrome.Classes.Add("browser-media-types");
+        Add(mediaChrome, 10);
         var searchGroup = QueryChrome(search);
         Add(searchGroup, 10);
         _filterButton.MinWidth = 82;
@@ -201,11 +206,11 @@ public sealed partial class BrowserPane
     {
         _searchDelay.Stop();
         if (_search.Text != _model.Query.SearchText)
-            _model.SetQuery(_model.Query with { SearchText = _search.Text ?? "" });
+            SetToolbarQuery(_model.Query with { SearchText = _search.Text ?? "" }, "search", _searchInputTimestamp);
     }
 
     private void SelectPredicate(BrowserFilterPredicate predicate, bool add) =>
-        _model.SetQuery(add ? _model.Query.WithFilterAdded(predicate) : _model.Query.WithFilterRemoved(predicate));
+        SetToolbarQuery(add ? _model.Query.WithFilterAdded(predicate) : _model.Query.WithFilterRemoved(predicate), "facet");
 
     private void UpdateQueryControls()
     {
@@ -404,10 +409,35 @@ public sealed partial class BrowserPane
         "rating" => BrowserSortMode.Rating, "flag" => BrowserSortMode.Flag, _ => null
     };
 
+    private void SetToolbarQuery(BrowserQuery query, string action, long inputTimestamp = 0)
+    {
+        if (!ThumbnailPerformance.Source.HasListeners())
+        {
+            _model.SetQuery(query);
+            return;
+        }
+        if (inputTimestamp == 0) inputTimestamp = Stopwatch.GetTimestamp();
+        using (var commit = ThumbnailPerformance.Measure("query.ui.commit"))
+        {
+            commit?.SetTag("action", action);
+            _model.SetQuery(query);
+        }
+        var published = _model.Query;
+        var epoch = _model.Epoch;
+        TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
+        {
+            if (epoch != _model.Epoch || !ReferenceEquals(published, _model.Query)) return;
+            using var frame = ThumbnailPerformance.Measure("query.ui.next_frame");
+            frame?.SetTag("action", action);
+            frame?.SetTag("input.ms", Stopwatch.GetElapsedTime(inputTimestamp).TotalMilliseconds);
+            frame?.SetTag("visible.count", _model.Assets.Count);
+        });
+    }
+
     private void ApplyExplicitSort(BrowserQuery query)
     {
         _explicitSort = true;
-        try { _model.SetQuery(query); }
+        try { SetToolbarQuery(query, "sort"); }
         finally { _explicitSort = false; }
     }
 
